@@ -1,0 +1,255 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+* {
+  box-sizing: border-box;
+}
+
+html, body, #app {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  font-family: "IBM Plex Sans", "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+  background-color: #f3f6f9;
+  color: #0f172a;
+}
+
+::-webkit-scrollbar { width: 9px; height: 9px; }
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 99px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+
+.pulse-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: #10b981;
+  position: relative;
+  display: inline-block;
+  flex: none;
+}
+.pulse-dot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: inherit;
+  animation: dms-ping 1.6s cubic-bezier(0, 0, .2, 1) infinite;
+}
+.pulse-dot.sky { background: #0ea5e9; }
+@keyframes dms-ping {
+  75%, 100% { transform: scale(2.4); opacity: 0; }
+}
+
+.stamp {
+  width: 84px;
+  height: 84px;
+  border-radius: 999px;
+  border: 2px solid rgba(225, 29, 72, .88);
+  color: #e11d48;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  transform: rotate(-14deg);
+  background: rgba(255, 241, 242, .78);
+  box-shadow: inset 0 0 0 4px rgba(225, 29, 72, .12);
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+}
+.stamp.obsolete {
+  border-color: #991b1b;
+  color: #991b1b;
+  background: rgba(254, 226, 226, .92);
+  box-shadow: inset 0 0 0 4px rgba(153, 27, 27, .18);
+}
+
+.warn-card {
+  animation: amberpulse 2.2s ease-in-out infinite;
+}
+@keyframes amberpulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, .35); }
+  50% { box-shadow: 0 0 0 4px rgba(245, 158, 11, 0); }
+}
+
+.a4-sheet {
+  width: min(740px, 100%);
+  min-height: 760px;
+  background: #fff;
+  position: relative;
+  overflow: hidden;
+}
+.a4-sheet .wm {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 48px;
+  font-weight: 700;
+  letter-spacing: .16em;
+  color: rgba(225, 29, 72, .08);
+  transform: rotate(-24deg);
+  pointer-events: none;
+  user-select: none;
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+}
+.a4-sheet .wm.obsolete {
+  color: rgba(220, 38, 38, .18);
+}
+
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.page-title { font-size: 18px; font-weight: 700; color: #0f172a; margin: 0; }
+.page-subtitle { font-size: 12px; color: #64748b; margin-top: 2px; }
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.stat-card {
+  background: #fff;
+  border-radius: 10px;
+  padding: 14px 16px;
+  border: 1px solid #e2e8f0;
+}
+.stat-label { font-size: 11px; color: #64748b; margin-bottom: 4px; }
+.stat-value { font-size: 24px; font-weight: 700; color: #0f172a; }
+.stat-value.danger { color: #dc2626; }
+.stat-value.warning { color: #d97706; }
+.stat-value.success { color: #16a34a; }
+.stat-value.primary { color: #0284c7; }
+
+.watermark-container {
+  position: relative;
+  overflow: hidden;
+  background: #fff;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 24px;
+  min-height: 260px;
+}
+.watermark-overlay {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  place-items: center;
+  opacity: 0.14;
+  z-index: 2;
+  user-select: none;
+}
+.watermark-overlay.obsolete { opacity: 0.24; color: #dc2626; }
+.watermark-item { transform: rotate(-28deg); font-size: 18px; font-weight: 800; letter-spacing: 2px; white-space: nowrap; }
+.diff-box { font-family: "IBM Plex Mono", monospace; font-size: 12px; line-height: 1.65; border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden; background: #fff; }
+.diff-added { background: #dcfce7; color: #14532d; padding: 4px 12px; white-space: pre-wrap; border-left: 4px solid #16a34a; }
+.diff-removed { background: #fee2e2; color: #7f1d1d; padding: 4px 12px; white-space: pre-wrap; text-decoration: line-through; border-left: 4px solid #dc2626; }
+.diff-unchanged { padding: 4px 12px; color: #475569; white-space: pre-wrap; border-left: 4px solid transparent; }
+
+/* 站内 A4 富文本受控编辑器排版样式 (TipTap / ProseMirror) */
+.qms-prose .ProseMirror {
+  min-height: 380px;
+  outline: none;
+  font-size: 14px;
+  line-height: 1.8;
+  color: #1e293b;
+}
+.qms-prose .ProseMirror h1 {
+  font-size: 20px;
+  font-weight: 700;
+  color: #0f172a;
+  margin: 18px 0 8px;
+  border-bottom: 1px solid #e2e8f0;
+  padding-bottom: 4px;
+}
+.qms-prose .ProseMirror h2 {
+  font-size: 16px;
+  font-weight: 700;
+  color: #0f172a;
+  margin: 16px 0 6px;
+}
+.qms-prose .ProseMirror h3 {
+  font-size: 14.5px;
+  font-weight: 600;
+  color: #1e293b;
+  margin: 12px 0 4px;
+}
+.qms-prose .ProseMirror p {
+  margin: 6px 0;
+}
+.qms-prose .ProseMirror ul {
+  list-style: disc;
+  padding-left: 22px;
+  margin: 8px 0;
+}
+.qms-prose .ProseMirror ol {
+  list-style: decimal;
+  padding-left: 22px;
+  margin: 8px 0;
+}
+.qms-prose .ProseMirror blockquote {
+  border-left: 4px solid #0284c7;
+  background: #f0f9ff;
+  padding: 8px 14px;
+  margin: 10px 0;
+  border-radius: 0 6px 6px 0;
+  color: #0c4a6e;
+  font-size: 13px;
+}
+.qms-prose .ProseMirror table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 12px 0;
+  font-size: 13px;
+}
+.qms-prose .ProseMirror th,
+.qms-prose .ProseMirror td {
+  border: 1px solid #cbd5e1;
+  padding: 7px 10px;
+  text-align: left;
+  min-width: 70px;
+  vertical-align: top;
+}
+.qms-prose .ProseMirror th {
+  background: #f1f5f9;
+  font-weight: 600;
+  color: #0f172a;
+}
+.qms-prose .ProseMirror img {
+  max-width: 100%;
+  border-radius: 6px;
+  border: 1px solid #e2e8f0;
+  margin: 10px 0;
+}
+.qms-prose .ProseMirror mark {
+  background: #fef08a;
+  padding: 0 2px;
+  border-radius: 2px;
+}
+.qms-prose .ProseMirror hr {
+  border: none;
+  border-top: 1px solid #cbd5e1;
+  margin: 16px 0;
+}
+.qms-prose .ProseMirror td.selectedCell,
+.qms-prose .ProseMirror th.selectedCell {
+  background: rgba(14, 165, 233, 0.14);
+  outline: 1.5px solid #0284c7;
+  outline-offset: -1px;
+}
+.qms-prose .ProseMirror img.ProseMirror-selectednode {
+  outline: 2.5px solid #0284c7;
+  outline-offset: 2px;
+  box-shadow: 0 4px 14px rgba(2, 132, 199, 0.22);
+}

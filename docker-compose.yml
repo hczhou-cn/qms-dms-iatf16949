@@ -1,0 +1,107 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: qms-dms-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DB_USER:-qms_admin}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-qms_secure_2026}
+      POSTGRES_DB: ${DB_NAME:-qms_dms}
+      TZ: Asia/Shanghai
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-qms_admin} -d ${DB_NAME:-qms_dms}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: qms-dms-redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+
+  minio:
+    image: minio/minio:latest
+    container_name: qms-dms-minio
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ACCESS_KEY:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_SECRET_KEY:-minioadmin123}
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - minio_data:/data
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: qms-dms-backend
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+      minio:
+        condition: service_started
+    environment:
+      PORT: 3000
+      DB_TYPE: postgres
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_USER: ${DB_USER:-qms_admin}
+      DB_PASSWORD: ${DB_PASSWORD:-qms_secure_2026}
+      DB_NAME: ${DB_NAME:-qms_dms}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      STORAGE_TYPE: minio
+      MINIO_ENDPOINT: minio
+      MINIO_PORT: 9000
+      MINIO_USE_SSL: "false"
+      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-minioadmin}
+      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:-minioadmin123}
+      MINIO_BUCKET: ${MINIO_BUCKET:-qms-documents}
+      JWT_SECRET: ${JWT_SECRET:-change-this-jwt-secret-in-production}
+      APPROVAL_WEBHOOK_SECRET: ${APPROVAL_WEBHOOK_SECRET:-qms-webhook-secret-2026}
+      ALLOW_DEMO_LOGIN: ${ALLOW_DEMO_LOGIN:-true}
+      ALLOW_UNSIGNED_WEBHOOK_DEMO: ${ALLOW_UNSIGNED_WEBHOOK_DEMO:-true}
+      WECOM_CORP_ID: ${WECOM_CORP_ID:-}
+      WECOM_AGENT_ID: ${WECOM_AGENT_ID:-}
+      WECOM_CORP_SECRET: ${WECOM_CORP_SECRET:-}
+      WECOM_CONTACT_SECRET: ${WECOM_CONTACT_SECRET:-}
+      WECOM_REDIRECT_URI: ${WECOM_REDIRECT_URI:-http://localhost:8080/login?source=wecom}
+      CN_LLM_API_BASE_URL: ${CN_LLM_API_BASE_URL:-}
+      CN_LLM_API_KEY: ${CN_LLM_API_KEY:-}
+      CN_LLM_MODEL: ${CN_LLM_MODEL:-qwen-plus}
+      LOCAL_OLLAMA_URL: ${LOCAL_OLLAMA_URL:-}
+      LOCAL_OLLAMA_MODEL: ${LOCAL_OLLAMA_MODEL:-qwen2.5:7b}
+    ports:
+      - "3000:3000"
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: qms-dms-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "8080:80"
+
+volumes:
+  postgres_data:
+  redis_data:
+  minio_data:

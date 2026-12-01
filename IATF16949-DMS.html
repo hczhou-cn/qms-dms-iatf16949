@@ -1,0 +1,1761 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>IATF 16949 DMS · HORSE POWERTRAIN</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['IBM Plex Sans', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', 'sans-serif'],
+            mono: ['IBM Plex Mono', 'ui-monospace', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    html, body { height: 100%; }
+    body { font-family: "IBM Plex Sans", "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif; background: #f3f6f9; color: #0f172a; }
+    button, input, select, textarea { font: inherit; }
+    ::-webkit-scrollbar { width: 10px; height: 10px; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 99px; border: 2px solid transparent; background-clip: padding-box; }
+    .pulse-dot { width: 8px; height: 8px; border-radius: 999px; background: #10b981; position: relative; display: inline-block; flex: none; }
+    .pulse-dot::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: inherit; animation: dms-ping 1.6s cubic-bezier(0,0,.2,1) infinite; }
+    .pulse-dot.sky { background: #0ea5e9; }
+    @keyframes dms-ping { 75%, 100% { transform: scale(2.4); opacity: 0; } }
+    #drawer { transform: translateX(105%); transition: transform .28s cubic-bezier(.22,.9,.3,1); }
+    #drawer.open { transform: none; }
+    .stamp {
+      width: 84px; height: 84px; border-radius: 999px;
+      border: 2px solid rgba(225, 29, 72, .88); color: #e11d48;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      transform: rotate(-14deg); background: rgba(255, 241, 242, .72);
+      box-shadow: inset 0 0 0 4px rgba(225, 29, 72, .12);
+      font-family: "IBM Plex Mono", ui-monospace, monospace;
+    }
+    .warn-card { animation: amberpulse 2.2s ease-in-out infinite; }
+    @keyframes amberpulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, .35); }
+      50% { box-shadow: 0 0 0 4px rgba(245, 158, 11, 0); }
+    }
+    .a4 { width: min(720px, 100%); min-height: 960px; background: #fff; position: relative; }
+    .a4 .wm {
+      position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+      font-size: 54px; font-weight: 700; letter-spacing: .18em; color: rgba(225, 29, 72, .08);
+      transform: rotate(-24deg); pointer-events: none; font-family: "IBM Plex Mono", ui-monospace, monospace;
+    }
+    #coderId { transition: background-color .28s ease; }
+  </style>
+</head>
+<body class="h-screen overflow-hidden text-slate-900">
+  <div class="h-full flex flex-col">
+    <header class="h-14 shrink-0 border-t-2 border-sky-600 border-b border-slate-200 bg-white flex items-center gap-3 px-4 relative z-30">
+      <div class="flex items-center gap-2.5 pr-3 border-r border-slate-200 shrink-0">
+        <div class="h-8 w-8 rounded-md bg-slate-900 text-white grid place-items-center">
+          <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg>
+        </div>
+        <div class="leading-tight">
+          <div class="flex items-center gap-1.5">
+            <span class="text-sm font-semibold tracking-tight">IATF 16949 DMS</span>
+            <span class="text-[10px] font-medium px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 ring-1 ring-slate-200">v2.4</span>
+            <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 ring-1 ring-amber-200">DEMO</span>
+          </div>
+          <div class="text-[10px] text-slate-500">HORSE POWERTRAIN · 动力总成事业部</div>
+        </div>
+      </div>
+      <div id="searchBox" class="relative flex-1 min-w-[220px] max-w-xl">
+        <i data-lucide="search" class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"></i>
+        <input id="q" autocomplete="off" spellcheck="false" placeholder="搜索文件、条款 8.3 / 7.5，或故障现象" class="w-full h-9 pl-9 pr-3 rounded-md bg-slate-50 ring-1 ring-slate-200 text-[13px] placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:bg-white" />
+        <div id="searchPop" class="hidden absolute left-0 right-0 top-11 bg-white rounded-lg shadow-lg ring-1 ring-slate-200 overflow-auto max-h-[420px] z-50"></div>
+      </div>
+      <button type="button" data-action="pick-view" data-id="board" class="h-8 px-2.5 rounded-md ring-1 ring-slate-200 text-xs font-medium text-slate-700 hover:bg-slate-50 shrink-0">质量体系总览图</button>
+      <div class="hidden lg:flex items-center gap-2 h-8 px-2.5 rounded-full bg-emerald-50 ring-1 ring-emerald-200 shrink-0">
+        <span class="pulse-dot" aria-hidden="true"></span>
+        <span class="text-xs font-medium text-emerald-800">迎审就绪</span>
+        <span class="text-[10px] text-emerald-700">100% 受控</span>
+      </div>
+      <button type="button" data-action="open-coder" class="h-8 px-3 rounded-md bg-sky-600 hover:bg-sky-700 text-white text-xs font-medium inline-flex items-center gap-1.5 shadow-sm shrink-0">
+        <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+        新建受控文件
+      </button>
+      <div class="hidden md:flex items-center gap-2 pl-3 border-l border-slate-200 shrink-0">
+        <div class="h-8 w-8 rounded-full bg-sky-700 text-white grid place-items-center text-xs font-semibold">周</div>
+        <div class="leading-tight">
+          <div class="text-xs font-medium">周皓成</div>
+          <div class="text-[10px] text-slate-500">质量体系管理高级经理 · 质量中心权限</div>
+        </div>
+      </div>
+    </header>
+    <div class="flex flex-1 min-h-0 relative">
+      <aside id="appSide" class="w-[272px] shrink-0 bg-white border-r border-slate-200 flex flex-col min-h-0 overflow-hidden">
+        <div id="sideBody" class="flex flex-col flex-1 min-h-0">
+        <div class="px-2 py-1.5 border-b border-slate-100 shrink-0">
+          <div class="grid grid-cols-3 gap-0.5 p-0.5 bg-slate-100 rounded-md">
+            <button type="button" id="tabProcess" data-action="pick-view" data-id="process" title="过程视图" class="rounded px-1 py-1 text-[12px] text-center">过程</button>
+            <button type="button" id="tabPyramid" data-action="pick-view" data-id="pyramid" title="金字塔视图" class="rounded px-1 py-1 text-[12px] text-center">金字塔</button>
+            <button type="button" id="tabMine" data-action="pick-view" data-id="mine" title="与我相关" class="rounded px-1 py-1 text-[12px] text-center">与我</button>
+          </div>
+        </div>
+        <div id="sideList" class="flex-1 overflow-y-auto px-2 py-2"></div>
+        <div class="border-t border-slate-200 px-2 py-2 shrink-0">
+          <label for="sitePick" class="block text-[10px] font-medium text-slate-400 mb-1">组织范围</label>
+          <select id="sitePick" class="w-full h-8 px-2 rounded-md ring-1 ring-slate-200 bg-white text-[12px] text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500"></select>
+          <div id="sideFoot" class="mt-1.5 text-[10px] text-slate-400 leading-relaxed"></div>
+        </div>
+        </div>
+      </aside>
+      <button type="button" id="sideToggle" data-action="toggle-side" aria-label="收起侧栏" class="absolute top-1/2 -translate-y-1/2 left-[272px] z-50 h-11 w-3.5 rounded-r-md border border-l-0 border-slate-200 bg-white text-[12px] leading-none text-slate-400 shadow-sm hover:text-slate-700">‹</button>
+      <main id="main" class="flex-1 min-w-0 overflow-y-auto"></main>
+    </div>
+  </div>
+  <div id="shade" data-action="close-drawer" class="hidden fixed top-14 left-[272px] right-0 bottom-0 bg-slate-900/20 z-40"></div>
+  <aside id="drawer" class="fixed top-14 right-0 bottom-0 w-[440px] max-w-full bg-white z-50 border-l border-slate-200 shadow-2xl flex flex-col" aria-label="文件详情"></aside>
+  <div id="modalRoot"></div>
+  <div id="toast" class="hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-[80] max-w-xl px-4 py-2.5 rounded-lg bg-slate-900 text-white text-xs shadow-lg"></div>
+  <div id="agentDock" class="fixed bottom-4 right-4 z-[45]"></div>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script id="app">
+/* IATF 16949 DMS prototype
+ * 受控文件全生命周期：过程视图 × 四阶金字塔 × 五段式取号
+ * Document lifecycle: process approach × four-tier pyramid × 5-segment numbering
+ * 演示数据，不连接生产系统。Mock data only.
+ */
+const AS_OF = new Date(2026, 10, 10);
+const AS_OF_ISO = '2026-11-10';
+const LEVEL_KEYS = ['QM', 'QP', 'TS', 'WI', 'SIP', 'SOP', 'FM', 'CK'];
+const LEVELS = {
+  QM: { tier: 1, name: '质量手册', short: '一阶', en: 'Quality Manual' },
+  QP: { tier: 2, name: '程序文件', short: '二阶', en: 'Quality Procedure' },
+  TS: { tier: 3, name: '技术规范', short: '三阶', en: 'Technical Specification' },
+  WI: { tier: 3, name: '作业指导书', short: '三阶', en: 'Work Instruction' },
+  SIP: { tier: 3, name: '检验标准', short: '三阶', en: 'Standard Inspection Procedure' },
+  SOP: { tier: 3, name: '操作卡', short: '三阶', en: 'Standard Operation Sheet' },
+  FM: { tier: 4, name: '表单模板', short: '四阶', en: 'Form' },
+  CK: { tier: 4, name: '评审检查表', short: '四阶', en: 'Checklist' }
+};
+const TIER_INFO = {
+  QM: { title: '一级 · 质量手册', en: 'Quality Manual', desc: '规定质量方针、体系范围、过程相互作用和职责权限，覆盖全部 COP / SP / MP。', rule: '编号过程段固定为 ALL00，例如 GRP-QM-ALL00-01。' },
+  QP: { title: '二级 · 控制程序', en: 'Quality Procedure', desc: '定义过程职责、输入输出和主干流程。每个 COP / SP / MP 至少一份现行程序。', rule: '流水为过程内两位序号，例如 GRP-QP-COP02-01。' },
+  L3: { title: '三级 · 管理方法 / 作业指导', en: 'WI / TS / SIP / SOP', desc: '作业指导书、技术规范、检验标准和操作卡。可挂在程序下，也可按工厂独立流水本地化。', rule: '挂载号为父程序流水拼接子序号，例如 GRP-TS-COP02-0101；本地化示例 HZB-SIP-SP01-0058。' },
+  L4: { title: '四级 · 记录 / 表单', en: 'Form / Checklist', desc: '过程活动形成的记录、表单和检查表。父程序升版时，检查引用准则是否需要联动修订。', rule: '编号在程序流水后追加表单序号，例如 GRP-CK-COP02-01-03。' }
+};
+const GROUPS = [
+  { id: 'COP', name: '顾客导向过程', en: 'Customer Oriented Process' },
+  { id: 'SP', name: '支持过程', en: 'Support Process' },
+  { id: 'MP', name: '管理过程', en: 'Management Process' }
+];
+const STATUS = {
+  effective: { label: '现行有效' },
+  approving: { label: '审批中' },
+  training: { label: '培训宣贯期' }
+};
+const LEVEL_RANK = { QM: 0, QP: 1, TS: 2, WI: 3, SIP: 4, SOP: 5, FM: 6, CK: 7 };
+
+function P(id, group, name, full, owner, dept, kpiName, kpiValue, clauses, inputs, outputs, methods, resources) {
+  return { id: id, group: group, name: name, full: full, owner: owner, dept: dept, kpiName: kpiName, kpiValue: kpiValue, clauses: clauses, inputs: inputs, outputs: outputs, methods: methods, resources: resources };
+}
+const ALL00 = {
+  id: 'ALL00', group: 'ALL', name: '全过程', full: '质量管理体系全过程',
+  owner: '周衡', dept: '质量管理部', kpiName: '受控完整率', kpiValue: '100%',
+  clauses: ['4', '5', '6', '7', '8', '9', '10'],
+  inputs: ['内外部环境', '顾客要求', '法规'],
+  outputs: ['质量手册', '过程相互作用', '职责权限'],
+  methods: ['过程方法', 'PDCA', '风险思维'],
+  resources: ['体系工程师', '过程 Owner', '审核员']
+};
+const PROCESSES = [
+  P('COP01', 'COP', '顾客要求识别与评审', '顾客要求识别与评审', '林晓', '市场质量部', '报价评审按期率', '98.1%', ['8.2'], ['顾客 SOR / RFQ', '法规与型式清单', '历史索赔'], ['可行性承诺', '报价数据包', '特殊特性初稿'], ['合同评审', '制造可行性评估', '报价检查表'], ['市场', '产品工程', '成本']),
+  P('COP02', 'COP', '产品实现', '产品实现（设计开发）', '王磊', '研发质量部', 'Gate 按期率', '96.4%', ['8.3'], ['可行性承诺', '顾客特殊特性', '历史失效库'], ['APQP 交付包', 'DFMEA / 图纸', '控制计划草案'], ['阶段门', 'DFMEA', '设计评审'], ['PLM', 'CAD', 'SQE']),
+  P('COP03', 'COP', '订单管理', '订单管理', '赵宁', '订单管理部', '订单按期确认率', '97.8%', ['8.2.1', '8.2.3'], ['顾客订单', '产能', '交付承诺'], ['订单确认', '排产需求', '变更通知'], ['订单评审', '交付承诺', '变更传递'], ['订单系统', '计划', '物流']),
+  P('COP04', 'COP', '生产管理', '生产管理', '孙启', '制造工程部', '一次交检合格率', '99.1%', ['8.5'], ['控制计划', '标准作业', '合格量具'], ['合格总成', '过程记录', '追溯档案'], ['标准作业', '首件 / 巡检', '防错验证'], ['产线', '工装', '班组']),
+  P('COP05', 'COP', '产品交付与监控', '产品交付与监控', '马超', '制造质量部', '交付准时率', '98.4%', ['8.5.4', '8.6'], ['成品', '检验标准', '发运计划'], ['放行结论', '发运记录', '监视数据'], ['终检', '放行', '在途监控'], ['终检线', '仓储', '物流']),
+  P('COP06', 'COP', '售后服务', '售后服务', '何倩', '售后质量部', '客诉 30 日关闭率', '91.0%', ['8.5.5', '10.2'], ['索赔单', '故障件', '装车信息'], ['8D 报告', '保修结论', '再发防止'], ['现场失效分析', '8D', '保修规则'], ['返件库', 'SQE', '设计']),
+  P('SP01', 'SP', '人力资源', '人力资源', '邓琳', '人力资源部', '关键岗位持证上岗率', '99.0%', ['7.1.2', '7.2', '7.3'], ['岗位能力矩阵', '培训需求', '资格标准'], ['上岗资格', '培训记录', '意识考核'], ['能力矩阵', '岗位培训', '资格确认'], ['内训师', '培训系统', '班组长']),
+  P('SP02', 'SP', '基础设施', '基础设施', '韩冰', '设备动力部', '基础设施完好率', '98.0%', ['7.1.3', '7.1.4'], ['厂房与公用工程', '环境要求', '维护计划'], ['可用设施', '维护记录', '环境状态'], ['设施维护', '环境控制', '点检'], ['厂房', '动力', '设施工程师']),
+  P('SP03', 'SP', '设备与工装', '设备与工装', '韩冰', '设备动力部', '关键设备 OEE', '87.3%', ['7.1.3', '8.5.1'], ['设备清单', '工装', '点检计划'], ['可用设备', '点检记录', '维修履历'], ['TPM', '预防性维护', '工装管理'], ['关键设备', '备件库', '设备工程师']),
+  P('SP04', 'SP', '信息系统', '信息系统', '罗斌', '数字化部', '主数据一致率', '99.0%', ['7.1.3', '7.5.3'], ['业务需求', '主数据', '接口'], ['可用系统', '权限', '运行记录'], ['系统变更', '备份', '权限复核'], ['ERP', 'MES', 'PLM']),
+  P('SP05', 'SP', '监视测量资源', '监视测量资源', '钱程', '计量室', '量具按期校准率', '99.2%', ['7.1.5'], ['量具台账', '校准规范', 'MSA 计划'], ['合格量具', '校准证书', 'MSA 报告'], ['期间核查', 'MSA', '溯源校准'], ['计量室', '标准器', '外部校准源']),
+  P('SP06', 'SP', '知识管理', '知识管理', '沈予', '质量体系部', '经验教训入库率', '95.0%', ['7.1.6'], ['失效案例', '8D 结论', '最佳实践'], ['知识条目', '防错库', '培训素材'], ['经验教训', '知识评审', '横展'], ['知识库', '过程 Owner', '体系']),
+  P('SP07', 'SP', '文件记录', '文件与记录', '周皓成', '质量体系部', '文件按期复审率', '97.5%', ['7.5'], ['文件申请', '外部标准', '变更与 8D'], ['受控文件', '发放记录', '复审计划'], ['五段式编码', '会签批准', '发布即培训'], ['DMS', '体系经理', '过程 Owner']),
+  P('SP08', 'SP', '采购', '采购', '李峻', '采购部', '采购订单按期率', '96.5%', ['8.4.1'], ['采购需求', '技术规范', '价格'], ['采购订单', '到货', '采购记录'], ['供应商选择', '订单下达', '到货确认'], ['采购系统', '仓库', 'SQE']),
+  P('SP09', 'SP', '供应商管理', '供应商管理', '李峻', '供应商质量部', 'PPAP 一次通过率', '94.8%', ['8.4.2', '8.4.3'], ['供应商提名', '图纸 / 特殊特性', 'PPAP 要求'], ['批准的供应商', 'PPAP 包', '绩效评价'], ['二方审核', 'PPAP', '绩效监控'], ['SQE', '实验室', '供应商门户']),
+  P('SP10', 'SP', '物流管理', '物流管理', '郑洁', '仓储物流部', '先进先出执行率', '99.4%', ['8.5.4'], ['入库指令', '包装规范', '发运计划'], ['在库总成', '先进先出发运', '物流记录'], ['FIFO', '包装作业', '库存盘点'], ['立体库', '扫描终端', '载具']),
+  P('SP11', 'SP', '产品监视测量', '产品监视与测量', '吴迪', '过程质量部', 'SPC 受控率', '98.6%', ['8.6', '9.1.1'], ['控制计划特性', '过程数据', '抽样规则'], ['控制图', '能力指数', '放行数据'], ['SPC', '控制图', '过程能力'], ['采集终端', '统计软件', '检验员']),
+  P('SP12', 'SP', '不合格品', '不合格品控制', '冯凯', '质量工程部', '遏制 24h 完成率', '96.0%', ['8.7'], ['可疑品', '不合格信息', '批次 / 序列号'], ['遏制结果', '处置决定', '追溯报告'], ['隔离标识', 'MRB 评审', '追溯演练'], ['隔离区', '系统条码', '质量工程']),
+  P('SP13', 'SP', '变更管理', '变更管理', '蒋雯', '工程变更部', 'ECN 按期关闭率', '92.5%', ['8.3.6', '8.5.6'], ['ECR', '设计 / 过程变更', '顾客通知要求'], ['ECN', '断点', '更新后的受控文件'], ['变更评审', '影响面分析', '断点控制'], ['PLM', '相关方会签', '体系']),
+  P('MP01', 'MP', '经营管理', '经营管理', '周衡', '质量管理部', '公司级目标达成率', '93.0%', ['4', '5', '6'], ['质量方针', '顾客目标', '过程绩效'], ['部门目标', '措施计划', '达成评价'], ['目标展开', '月度回顾', '升级机制'], ['经营例会', '指标库', '各部门']),
+  P('MP02', 'MP', '项目管理', '项目管理', '许安', '项目管理部', 'APQP 门按期率', '96.4%', ['8.3.1', '8.3.2'], ['项目章程', '顾客节点', '资源'], ['项目计划', '阶段门结论', '风险清单'], ['APQP', '阶段门', '风险评审'], ['项目经理', 'PLM', '各过程 Owner']),
+  P('MP03', 'MP', '审核管理', '审核管理', '唐悦', '质量体系部', '审核计划完成率', '100%', ['9.2'], ['审核方案', '过程清单', '顾客特殊要求'], ['审核报告', '不符合项', 'LPA 记录'], ['体系审核', '过程审核', '产品审核 / LPA'], ['内审员', '检查表', '分层审核计划']),
+  P('MP04', 'MP', '管理评审', '管理评审', '周衡', '质量管理部', '决议关闭率', '88.0%', ['9.3'], ['审核结果', '过程绩效', '客诉与改进'], ['评审结论', '改进决议', '资源决定'], ['管理评审', '输入包', '决议跟踪'], ['最高管理者', '过程 Owner', '会议']),
+  P('MP05', 'MP', '改进管理', '改进管理', '冯凯', '质量工程部', '8D 按期关闭率', '90.4%', ['10.2', '10.3'], ['客诉 / 内审不符合', '遏制证据', '根因'], ['8D 报告', '防错措施', '标准化文件'], ['8D', '5Why', '防错验证'], ['问题负责人', '横展清单', 'DMS'])
+];
+
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+  });
+}
+function pad(n, w) { return String(n).padStart(w, '0'); }
+function isoDate(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1, 2) + '-' + pad(d.getDate(), 2); }
+function parseDate(iso) { const p = String(iso).split('-').map(Number); return new Date(p[0], p[1] - 1, p[2]); }
+function addDays(iso, n) { const d = parseDate(iso); d.setDate(d.getDate() + n); return isoDate(d); }
+function daysUntil(iso) { if (!iso) return null; return Math.round((parseDate(iso) - AS_OF) / 86400000); }
+function proc(id) { if (id === 'ALL00') return ALL00; return PROCESSES.find(function (p) { return p.id === id; }) || null; }
+function getDoc(id) { return DOCS.find(function (d) { return d.id === id; }) || null; }
+function kids(id) { return DOCS.filter(function (d) { return d.parent === id; }); }
+
+const ORGS = [
+  { id: 'ALL', code: 'ALL', name: '全部' },
+  { id: 'GRP', code: 'GRP', name: '质量中心' },
+  { id: 'HZB', code: 'HZB', name: '杭州湾工厂' },
+  { id: 'YW', code: 'YW', name: '义乌工厂' },
+  { id: 'BJ', code: 'BJ', name: '宝鸡工厂' },
+  { id: 'CQ', code: 'CQ', name: '重庆工厂' },
+  { id: 'WH', code: 'WH', name: '芜湖工厂' }
+];
+function orgOf(id) {
+  for (let i = 0; i < ORGS.length; i++) if (ORGS[i].id === id) return ORGS[i];
+  return { id: id, code: id, name: id };
+}
+
+/* 五段式取号：基地 - 层级 - 过程 - 流水/父子挂载号
+ * 5-segment number: Site - Level - Process - serial / parent-child mount */
+function buildCode(site, level, process, parent, seq) {
+  const meta = LEVELS[level];
+  const tier = meta.tier;
+  const procId = level === 'QM' ? 'ALL00' : process;
+  const pMeta = proc(procId);
+  let id, mode;
+  if (level === 'QM') { id = site + '-QM-ALL00-' + pad(seq, 2); mode = 'qm'; }
+  else if (tier === 2) { id = site + '-QP-' + procId + '-' + pad(seq, 2); mode = 'qp'; }
+  else if (parent && tier === 3) { id = site + '-' + level + '-' + procId + '-' + pad(parent.seq, 2) + pad(seq, 2); mode = 'mount3'; }
+  else if (parent && tier === 4) { id = site + '-' + level + '-' + procId + '-' + pad(parent.seq, 2) + '-' + pad(seq, 2); mode = 'mount4'; }
+  else { id = site + '-' + level + '-' + procId + '-' + pad(seq, 4); mode = 'free'; }
+  const siteText = orgOf(site).name;
+  const parts = [
+    { v: site, k: '基地', s: siteText },
+    { v: level, k: '层级', s: meta.short + ' · ' + meta.name },
+    { v: procId, k: '过程', s: pMeta ? pMeta.name : procId }
+  ];
+  if (mode === 'mount3') parts.push({ v: pad(parent.seq, 2) + pad(seq, 2), k: '父子挂载号', s: '程序 ' + pad(parent.seq, 2) + ' · 子序号 ' + pad(seq, 2) });
+  else if (mode === 'mount4') {
+    parts.push({ v: pad(parent.seq, 2), k: '程序流水', s: parent.id });
+    parts.push({ v: pad(seq, 2), k: '子序号', s: '四级表单 / 检查表' });
+  } else parts.push({ v: mode === 'free' ? pad(seq, 4) : pad(seq, 2), k: '流水号', s: mode === 'free' ? '基地独立四位流水' : '过程内两位流水' });
+  return { id: id, mode: mode, parts: parts, tier: tier, procId: procId };
+}
+
+const DOCS = [];
+function make(o) {
+  const level = o.level;
+  const meta = LEVELS[level];
+  if (!meta) throw new Error('bad level ' + level);
+  const site = o.site || 'GRP';
+  const process = level === 'QM' ? 'ALL00' : o.process;
+  const pmeta = proc(process);
+  if (!pmeta) throw new Error('bad process ' + process);
+  const parent = o.parentId ? getDoc(o.parentId) : null;
+  if (o.parentId && !parent) throw new Error('missing parent ' + o.parentId);
+  const built = buildCode(site, level, process, parent, o.seq);
+  const doc = {
+    id: built.id, site: site, level: level, tier: meta.tier, process: process, seq: o.seq,
+    parent: o.parentId || null, name: o.name, version: o.version || 'V1.0', prev: o.prev || null,
+    clause: o.clause, status: o.status || 'effective', signoff: o.signoff == null ? null : o.signoff,
+    roles: o.roles || null, eff: o.eff || '', rev: o.rev || '', dept: o.dept || pmeta.dept,
+    owner: o.owner || pmeta.owner, linked8d: o.d8 || null, impact: o.impact || null,
+    impactTask: null, dcr: null, reviewNote: o.reviewNote || '', anchor: o.anchor || '',
+    pages: o.pages || (meta.tier === 1 ? 86 : meta.tier === 2 ? 16 : meta.tier === 3 ? 8 : 2)
+  };
+  if (!doc.rev && doc.eff && doc.status !== 'approving') doc.rev = addDays(doc.eff, 365);
+  DOCS.push(doc);
+  return doc;
+}
+function qpid(process, seq) { return 'GRP-QP-' + process + '-' + pad(seq || 1, 2); }
+function qp(process, name, version, clause, eff, extra) {
+  const o = { level: 'QP', process: process, seq: 1, name: name, version: version, clause: clause, eff: eff };
+  if (extra) Object.keys(extra).forEach(function (k) { o[k] = extra[k]; });
+  return make(o);
+}
+function child(o) {
+  if (!o.free) o.parentId = qpid(o.process, o.pseq || 1);
+  return make(o);
+}
+function seed() {
+  make({ level: 'QM', seq: 1, name: '质量手册', version: 'V6.0', prev: 'V5.3', clause: '4–10', eff: '2025-11-20', owner: '周衡', dept: '质量管理部', pages: 86 });
+  qp('COP01', '顾客要求与报价评审程序', 'V3.3', '8.2.3.1.1', '2026-02-18');
+  qp('COP02', '产品设计与开发控制程序', 'V4.2', '8.3.2', '2026-03-12', { prev: 'V4.1', rev: '2026-11-27', pages: 26, reviewNote: '因客诉 GQMP-8D-2026-0318，年度复审由 2027-03-12 提前至 2026-11-27。' });
+  qp('COP02', '特殊特性识别与传递程序', 'V3.1', '8.3.3.3', '2026-04-02', { seq: 2, prev: 'V3.0' });
+  qp('COP03', '设计与产品确认试验程序', 'V2.4', '8.3.4.2', '2026-01-20');
+  qp('COP04', '工艺设计与过程开发程序', 'V3.1', '8.3.5.2', '2026-05-06');
+  qp('COP05', '动力总成制造过程控制程序', 'V5.1', '8.5.1', '2026-06-01', { pages: 22 });
+  qp('SP10', '仓储与物流控制程序', 'V2.2', '8.5.4.1', '2026-03-03', { seq: 2 });
+  qp('COP06', '售后索赔与现场失效分析程序', 'V3.6', '10.2.6', '2026-02-02');
+  qp('SP01', '供应商选择与质量管理程序', 'V4.0', '8.4.2.4', '2026-01-08', { pages: 20 });
+  qp('SP02', '统计过程控制程序', 'V3.0', '9.1.1.1', '2026-04-09');
+  qp('SP03', '不合格输出与标识追溯程序', 'V4.4', '8.7.1.4', '2026-02-26');
+  qp('SP04', '工程变更控制程序', 'V3.2', '8.5.6.1', '2026-03-19');
+  qp('SP05', '设备、工装与 TPM 管理程序', 'V2.8', '8.5.1.5', '2026-05-21');
+  qp('SP06', '监视和测量资源控制程序', 'V3.5', '7.1.5.1.1', '2025-11-18', { pages: 15 });
+  qp('SP07', '实验室管理程序', 'V2.1', '7.1.5.3.1', '2026-04-14');
+  qp('SP08', '能力、意识与培训程序', 'V2.6', '7.2', '2026-01-28');
+  qp('SP09', '成文信息控制程序', 'V5.2', '7.5.3', '2026-09-01', { pages: 18, owner: '周皓成', dept: '质量体系部' });
+  qp('SP10', '产品标识与可追溯程序', 'V3.0', '8.5.2.1', '2026-03-27');
+  qp('SP11', '产品监视与测量程序', 'V1.4', '8.6', '2026-05-18');
+  qp('SP12', '不合格输出控制程序', 'V2.0', '8.7', '2026-03-02');
+  qp('SP13', '变更管理程序', 'V1.6', '8.5.6', '2026-04-09');
+  qp('MP01', '质量方针与目标管理程序', 'V2.2', '6.2.2.1', '2026-01-06');
+  qp('MP02', '风险与应急管理程序', 'V3.1', '6.1.2.3', '2026-05-12');
+  qp('MP03', '内部审核程序', 'V4.1', '9.2.2.2', '2025-11-25', { pages: 17 });
+  qp('MP04', '管理评审程序', 'V2.9', '9.3.2.1', '2026-08-19');
+  qp('MP05', '质量成本管理程序', 'V1.8', '9.1.1', '2026-06-23');
+  qp('MP05', '问题解决与防错程序', 'V3.7', '10.2.3', '2026-04-28', { seq: 2, pages: 15 });
+
+  child({ level: 'CK', process: 'COP01', seq: 1, name: '报价可行性检查表', version: 'V2.1', clause: '8.2.3.1.1', eff: '2026-02-18' });
+  child({ level: 'FM', process: 'COP01', seq: 2, name: '合同评审记录表', version: 'V1.6', clause: '8.2.2', eff: '2026-02-20' });
+  child({ site: 'HZB', level: 'WI', process: 'COP01', seq: 1, name: '顾客接口与 SOR 澄清作业指导书', version: 'V1.0', clause: '8.2.2', status: 'training', signoff: 64, eff: '2026-11-15' });
+
+  child({ level: 'TS', process: 'COP02', seq: 1, name: '动力总成 DFMEA 技术规范', version: 'V2.6', prev: 'V2.5', clause: '8.3.5.1', eff: '2026-03-20', pages: 34 });
+  child({ level: 'WI', process: 'COP02', seq: 2, name: 'APQP 阶段门作业指导书', version: 'V1.8', prev: 'V1.7', clause: '8.3.2', status: 'training', eff: '2026-11-14', d8: 'GQMP-8D-2026-0318', pages: 11 });
+  child({ level: 'TS', process: 'COP02', seq: 3, name: '设计验证试验规范', version: 'V5.0', clause: '8.3.4.2', status: 'approving', pages: 22 });
+  child({ level: 'CK', process: 'COP02', seq: 1, name: 'Gate1 概念批准检查表', version: 'V1.6', clause: '8.3.2', eff: '2026-03-12' });
+  child({ level: 'CK', process: 'COP02', seq: 2, name: 'Gate2 设计批准检查表', version: 'V1.6', clause: '8.3.4', eff: '2026-03-12' });
+  child({ level: 'CK', process: 'COP02', seq: 3, name: 'Gate3 设计冻结检查表', version: 'V2.0', prev: 'V1.4', clause: '8.3.3.3', eff: '2026-03-12', d8: 'GQMP-8D-2026-0318', impact: '父程序 GRP-QP-COP02-01 已升至 V4.2，第 5.2 节新增特殊特性防错确认。本检查表第 4 节仍引用 V4.1 准则，需联动修订。' });
+  child({ level: 'FM', process: 'COP02', seq: 1, name: 'APQP 项目计划表', version: 'V3.4', clause: '8.3.2.1', eff: '2026-03-12' });
+  child({ level: 'SOP', process: 'COP02', pseq: 2, seq: 1, name: '特殊特性清单编制操作卡', version: 'V1.2', clause: '8.3.3.3', eff: '2026-04-02' });
+  child({ level: 'CK', process: 'COP02', pseq: 2, seq: 1, name: '特殊特性评审检查表', version: 'V1.5', clause: '8.3.3.3', eff: '2026-04-02' });
+  child({ free: true, site: 'HZB', level: 'SIP', process: 'COP02', seq: 42, name: '新品样件检验标准', version: 'V1.0', clause: '8.6.2', status: 'training', signoff: 41, eff: '2026-11-16' });
+
+  child({ level: 'TS', process: 'COP03', seq: 1, name: 'DV/PV 试验大纲技术规范', version: 'V3.0', clause: '8.6.2', eff: '2026-01-22', pages: 28 });
+  child({ level: 'FM', process: 'COP03', seq: 1, name: '试验报告模板', version: 'V1.8', clause: '8.3.4.2', eff: '2026-01-22' });
+  child({ free: true, site: 'YW', level: 'TS', process: 'COP03', seq: 118, name: '冷起动与低温密封试验规范', version: 'V1.2', clause: '8.3.4.2', status: 'approving' });
+
+  child({ level: 'WI', process: 'COP04', seq: 2, name: '控制计划编制作业指导书', version: 'V2.0', clause: '8.5.1.1', eff: '2026-05-08' });
+  child({ level: 'CK', process: 'COP04', seq: 2, name: '试生产与过程签收检查表', version: 'V4.0', clause: '8.5.1.3', status: 'training', signoff: 88, eff: '2026-11-12' });
+
+  child({ site: 'HZB', level: 'SOP', process: 'COP05', seq: 12, name: '缸体加工操作卡 OP30', version: 'V2.3', clause: '8.5.1.2', eff: '2026-06-18' });
+  child({ free: true, site: 'HZB', level: 'SIP', process: 'COP05', seq: 208, name: '总成终检检验标准', version: 'V6.2', clause: '8.6.2', eff: '2026-06-18', pages: 12 });
+  child({ level: 'WI', process: 'COP05', seq: 4, name: '防错装置验证作业指导书', version: 'V1.9', clause: '10.2.4', eff: '2026-07-01' });
+  child({ level: 'FM', process: 'COP05', seq: 3, name: '首件检验记录', version: 'V3.0', clause: '8.5.1.3', eff: '2026-06-02' });
+  child({ free: true, site: 'YW', level: 'SOP', process: 'COP05', seq: 77, name: '电驱总装操作卡 OP10', version: 'V1.3', clause: '8.5.1.2', eff: '2026-09-09' });
+
+  child({ level: 'WI', process: 'SP10', pseq: 2, seq: 1, name: '先进先出作业指导书', version: 'V1.4', clause: '8.5.4.1', eff: '2026-03-03' });
+  child({ free: true, site: 'HZB', level: 'SOP', process: 'SP10', seq: 44, name: '成品下线扫描操作卡', version: 'V1.1', clause: '8.5.2.1', eff: '2026-04-11' });
+
+  child({ level: 'WI', process: 'COP06', seq: 5, name: '客诉 8D 启动作业指导书', version: 'V2.2', clause: '10.2.6', status: 'training', signoff: 55, eff: '2026-11-15', d8: 'GQMP-8D-2026-0318' });
+  child({ level: 'FM', process: 'COP06', seq: 1, name: '索赔受理记录表', version: 'V1.7', clause: '10.2.5', eff: '2026-02-02' });
+  child({ free: true, site: 'YW', level: 'WI', process: 'COP06', seq: 21, name: '现场服务作业指导书', version: 'V1.0', clause: '10.2.6', eff: '2026-08-18' });
+
+  child({ level: 'WI', process: 'SP01', seq: 3, name: 'SQE 二方审核作业指导书', version: 'V2.5', clause: '8.4.2.4.1', eff: '2026-01-16' });
+  child({ free: true, site: 'HZB', level: 'SIP', process: 'SP01', seq: 58, name: '齿轮轴来料检验标准', version: 'V3.2', prev: 'V3.1', clause: '8.6.4', eff: '2025-12-02', rev: '2026-12-02', pages: 9 });
+  child({ level: 'FM', process: 'SP01', seq: 2, name: 'PPAP 提交清单', version: 'V1.9', clause: '8.3.4.3', eff: '2026-01-16' });
+  child({ level: 'CK', process: 'SP01', seq: 4, name: '供应商准入评审检查表', version: 'V2.0', clause: '8.4.1.2', status: 'approving' });
+
+  child({ level: 'WI', process: 'SP02', seq: 1, name: '控制图应用作业指导书', version: 'V2.1', clause: '9.1.1.1', eff: '2026-04-09' });
+  child({ free: true, site: 'HZB', level: 'FM', process: 'SP02', seq: 88, name: 'Xbar-R 控制图记录', version: 'V1.0', clause: '9.1.1.1', eff: '2026-05-19' });
+
+  child({ level: 'WI', process: 'SP03', seq: 2, name: '隔离与遏制作业指导书', version: 'V1.6', clause: '8.7.1.3', eff: '2026-02-26' });
+  child({ level: 'FM', process: 'SP03', seq: 1, name: '不合格评审单', version: 'V5.0', clause: '8.7.1.7', eff: '2026-02-26' });
+
+  child({ level: 'CK', process: 'SP04', seq: 1, name: '变更影响面检查表', version: 'V2.3', clause: '8.5.6.1', status: 'training', signoff: 37, eff: '2026-11-17' });
+  child({ level: 'FM', process: 'SP04', seq: 2, name: '工程变更申请表', version: 'V1.4', clause: '8.3.6.1', eff: '2026-03-19' });
+
+  child({ level: 'WI', process: 'SP05', seq: 6, name: '关键设备日常点检作业指导书', version: 'V1.3', clause: '8.5.1.5', eff: '2026-05-21' });
+  child({ free: true, site: 'HZB', level: 'CK', process: 'SP05', seq: 211, name: '压装设备点检表', version: 'V4.1', clause: '8.5.1.5', eff: '2026-06-30' });
+
+  child({ level: 'TS', process: 'SP06', seq: 2, name: 'MSA 实施技术规范', version: 'V2.0', clause: '7.1.5.1.1', eff: '2026-01-09', pages: 18 });
+  child({ level: 'FM', process: 'SP06', seq: 3, name: '量具校准计划表', version: 'V6.0', clause: '7.1.5.2', eff: '2026-02-01' });
+  child({ free: true, site: 'YW', level: 'SIP', process: 'SP06', seq: 19, name: '扭矩扳手校准规范', version: 'V1.1', clause: '7.1.5.2', eff: '2026-08-08' });
+
+  child({ level: 'WI', process: 'SP07', seq: 1, name: '内部实验室能力确认作业指导书', version: 'V1.5', clause: '7.1.5.3.1', eff: '2026-04-14' });
+  child({ level: 'FM', process: 'SP07', seq: 1, name: '试验设备履历卡', version: 'V1.2', clause: '7.1.5.3.1', eff: '2026-04-14' });
+
+  child({ level: 'FM', process: 'SP08', seq: 2, name: '岗位能力矩阵', version: 'V3.3', clause: '7.2', eff: '2026-01-28' });
+  child({ level: 'CK', process: 'SP08', seq: 1, name: '上岗资格检查表', version: 'V1.8', clause: '7.2', eff: '2026-01-28' });
+
+  child({ level: 'WI', process: 'SP09', seq: 1, name: '受控文件编码与发布作业指导书', version: 'V2.4', clause: '7.5.2', eff: '2026-09-01' });
+  child({ level: 'FM', process: 'SP09', seq: 1, name: '文件发放与回收记录', version: 'V4.0', clause: '7.5.3.2.1', eff: '2026-09-01' });
+  child({ level: 'CK', process: 'SP09', seq: 2, name: '外来文件适用性检查表', version: 'V1.1', clause: '7.5.3.2.2', eff: '2026-09-01' });
+
+  child({ free: true, site: 'HZB', level: 'SOP', process: 'SP10', seq: 61, name: '序列号激光打标操作卡', version: 'V2.0', clause: '8.5.2.1', eff: '2026-07-07' });
+  child({ level: 'WI', process: 'SP10', seq: 2, name: '追溯演练作业指导书', version: 'V1.4', clause: '8.5.2.1', eff: '2026-03-27' });
+
+  child({ level: 'FM', process: 'MP01', seq: 1, name: '部门质量目标分解表', version: 'V2.1', clause: '6.2.2.1', eff: '2026-01-06' });
+  child({ level: 'CK', process: 'MP01', seq: 2, name: '目标达成评审检查表', version: 'V1.0', clause: '6.2.2.1', eff: '2026-01-06' });
+
+  child({ level: 'FM', process: 'MP02', seq: 3, name: '应急预案清单', version: 'V2.5', clause: '6.1.2.3', eff: '2026-05-12' });
+  child({ level: 'WI', process: 'MP02', seq: 1, name: '业务连续性演练作业指导书', version: 'V1.2', clause: '6.1.2.3', status: 'training', signoff: 91, eff: '2026-11-11' });
+
+  child({ level: 'WI', process: 'MP03', seq: 2, name: '制造过程审核作业指导书', version: 'V2.7', clause: '9.2.2.3', eff: '2026-02-11' });
+  child({ level: 'WI', process: 'MP03', seq: 4, name: '分层审核 LPA 作业指导书', version: 'V3.0', clause: '9.2.2.3', eff: '2026-02-11' });
+  child({ level: 'CK', process: 'MP03', seq: 5, name: '产品审核检查表', version: 'V1.6', clause: '9.2.2.4', eff: '2026-02-11' });
+  child({ level: 'FM', process: 'MP03', seq: 1, name: '不符合项报告', version: 'V2.2', clause: '9.2.2.2', eff: '2026-02-11' });
+
+  child({ level: 'FM', process: 'MP04', seq: 1, name: '管理评审输入包（2026 Q3）', version: 'V1.6', clause: '9.3.2.1', eff: '2026-08-19' });
+  child({ level: 'CK', process: 'MP04', seq: 2, name: '管理评审决议跟踪表', version: 'V1.3', clause: '9.3.3.1', eff: '2026-08-19' });
+
+  child({ level: 'FM', process: 'MP05', seq: 1, name: '内外部失效成本月报', version: 'V3.4', clause: '9.1.1', eff: '2026-06-23' });
+  child({ level: 'WI', process: 'MP05', seq: 1, name: '质量成本科目归集作业指导书', version: 'V1.0', clause: '9.1.1', status: 'approving' });
+
+  child({ level: 'WI', process: 'MP05', pseq: 2, seq: 1, name: '8D 报告作业指导书', version: 'V2.6', clause: '10.2.3', eff: '2026-04-28' });
+  child({ level: 'CK', process: 'MP05', pseq: 2, seq: 2, name: '防错有效性验证检查表', version: 'V1.9', clause: '10.2.4', status: 'training', signoff: 28, eff: '2026-11-16', d8: 'GQMP-8D-2026-0318' });
+  child({ level: 'FM', process: 'MP05', pseq: 2, seq: 1, name: '8D 报告模板', version: 'V4.0', clause: '10.2.3', eff: '2026-04-28' });
+
+  child({ free: true, site: 'BJ', level: 'SOP', process: 'COP05', seq: 33, name: '缸盖螺栓拧紧操作卡', version: 'V1.4', clause: '8.5.1.2', eff: '2026-07-16' });
+  child({ free: true, site: 'BJ', level: 'SIP', process: 'SP01', seq: 21, name: '壳体来料检验标准', version: 'V2.0', clause: '8.6.4', eff: '2026-05-20' });
+  child({ site: 'BJ', level: 'WI', process: 'COP05', seq: 8, name: '宝鸡线防错验证作业指导书', version: 'V1.0', clause: '10.2.4', status: 'training', signoff: 46, eff: '2026-11-16' });
+  child({ free: true, site: 'BJ', level: 'FM', process: 'SP02', seq: 15, name: '过程能力月报', version: 'V1.1', clause: '9.1.1.1', eff: '2026-06-11' });
+  child({ free: true, site: 'CQ', level: 'SOP', process: 'COP05', seq: 41, name: '变速器壳体加工操作卡', version: 'V2.0', clause: '8.5.1.2', eff: '2026-08-04' });
+  child({ free: true, site: 'CQ', level: 'SIP', process: 'SP02', seq: 12, name: '机加过程检验标准', version: 'V1.6', clause: '8.6.2', status: 'approving' });
+  child({ free: true, site: 'WH', level: 'WI', process: 'SP10', seq: 9, name: '成品发运作业指导书', version: 'V1.2', clause: '8.5.4.1', eff: '2026-04-22' });
+  child({ free: true, site: 'WH', level: 'FM', process: 'SP10', seq: 18, name: '在途温湿度记录', version: 'V1.0', clause: '8.5.4.1', eff: '2026-04-22' });
+
+  const hero = getDoc('GRP-WI-COP02-0102');
+  if (!hero) throw new Error('missing hero WI');
+  hero.roles = [
+    { role: '产品工程', done: 12, total: 12 },
+    { role: '制造工程 ME', done: 8, total: 14 },
+    { role: '供应商质量 SQE', done: 6, total: 8 },
+    { role: '生产班组长', done: 5, total: 16 }
+  ];
+}
+seed();
+
+const EIGHTD = {
+  id: 'GQMP-8D-2026-0318',
+  title: '2.0T 湿式双离合变速器 3 挡异响',
+  customer: '某合资主机厂 · 杭州湾总成',
+  steps: [
+    { k: 'D3', t: '遏制', state: 'done', d: '在库与在途总成已隔离，相关批次暂停交付。' },
+    { k: 'D4', t: '根因', state: 'done', d: 'Gate3 未强制确认壳体防错，特殊特性 SC-12 传递中断。' },
+    { k: 'D7', t: '制度反哺', state: 'open', d: '修订阶段门指导书并联动检查表，完成岗位签收后才允许关闭。' },
+    { k: 'D8', t: '关闭', state: 'lock', d: '受控文件尚未完成生效闭环，关闭被系统锁定。' }
+  ]
+};
+const SYMPTOMS = [
+  { keys: ['异响', '3挡', '变速器'], title: '2.0T 变速器 3 挡异响', note: '客诉 GQMP-8D-2026-0318 · D7 等待文件生效后才能关闭', ids: ['GRP-WI-COP02-0102', 'GRP-CK-COP02-01-03', 'GRP-WI-COP06-0105', 'GRP-CK-MP05-02-02'] },
+  { keys: ['泄漏', '渗油', '密封'], title: '总成渗油 / 密封', note: '核对试验规范与终检标准', ids: ['GRP-TS-COP03-0101', 'HZB-SIP-COP05-0208'] },
+  { keys: ['尺寸', '超差', '来料', '齿轮轴'], title: '来料尺寸超差', note: '供应商来料标准与 SPC', ids: ['HZB-SIP-SP01-0058', 'GRP-QP-SP02-01'] },
+  { keys: ['msa', '量具', '校准', '扭矩'], title: '测量系统与校准', note: '条款 7.1.5.1.1 / 7.1.5.2', ids: ['GRP-QP-SP06-01', 'GRP-TS-SP06-0102', 'YW-SIP-SP06-0019'] }
+];
+const DIFFS = {
+  'GRP-QP-COP02-01': {
+    from: 'V4.1', to: 'V4.2',
+    lines: [
+      { t: 'same', text: '5.1 设计策划应形成 APQP 计划，覆盖 Gate0 至 Gate5，并明确各门的输入、输出和 Owner。' },
+      { t: 'del', text: '5.2 特殊特性由产品工程识别，并记入特性清单。' },
+      { t: 'add', text: '5.2 特殊特性由产品工程识别，经制造工程与 SQE 会签后写入特性清单；Gate3 前必须完成防错可行性确认。来源：GQMP-8D-2026-0318。' },
+      { t: 'same', text: '5.3 设计输出至少包括图纸、DFMEA、控制计划草案、检验标准和特殊特性清单。' },
+      { t: 'add', text: '5.3.1 对异响、密封、螺栓轴向力等历史高风险失效，未附防错验证记录不得放行 Gate4。' },
+      { t: 'del', text: '7.2 阶段门检查表由项目质量工程师按项目选用。' },
+      { t: 'add', text: '7.2 阶段门必须使用现行有效的 GRP-CK-COP02-01-01 至 01-03。父程序升版后 10 个工作日内完成联动修订，否则不得关闭关联 8D。' }
+    ]
+  },
+  'GRP-WI-COP02-0102': {
+    from: 'V1.7', to: 'V1.8',
+    lines: [
+      { t: 'same', text: '4.1 每个 Gate 召开前，项目质量工程师冻结输入清单。' },
+      { t: 'del', text: '4.4 Gate3 检查壳体加工防错是否“已策划”。' },
+      { t: 'add', text: '4.4 Gate3 必须确认特殊特性 SC-12（壳体定位止口）已落实到夹具防错，并附错装验证记录。未关闭不得签字。' },
+      { t: 'add', text: '6.2 本指导书发布后 7 日内完成产品工程、ME、SQE、班组长签收。签收未完成前，关联 8D 保持打开。' }
+    ]
+  },
+  'GRP-CK-COP02-01-03': {
+    from: 'V1.4', to: 'V2.0',
+    lines: [
+      { t: 'same', text: '1 本检查表用于 Gate3 设计冻结放行，结论为通过 / 有条件通过 / 不通过。' },
+      { t: 'del', text: '4.2 特殊特性清单已发布，项目质量工程师签字即可。' },
+      { t: 'add', text: '4.2 特殊特性清单已经制造工程与 SQE 会签，版本与父程序 V4.1 一致。' },
+      { t: 'same', text: '5 记录保存于项目质量档案，保存期限满足顾客要求。' }
+    ]
+  }
+};
+
+function validateData() {
+  const errors = [];
+  const must = ['GRP-QM-ALL00-01', 'GRP-QP-COP02-01', 'GRP-TS-COP02-0101', 'GRP-CK-COP02-01-03', 'HZB-SIP-SP01-0058', 'GRP-WI-COP02-0102', 'HZB-SOP-COP05-0112', 'GRP-SOP-COP02-0201'];
+  must.forEach(function (id) { if (!getDoc(id)) errors.push('missing ' + id); });
+  const seen = {};
+  DOCS.forEach(function (d) {
+    if (seen[d.id]) errors.push('dup ' + d.id);
+    seen[d.id] = 1;
+    if (!LEVELS[d.level] || LEVELS[d.level].tier !== d.tier) errors.push('tier ' + d.id);
+    const parent = d.parent ? getDoc(d.parent) : null;
+    if (d.parent && !parent) errors.push('orphan ' + d.id);
+    if (parent && parent.level !== 'QP') errors.push('parent not QP ' + d.id);
+    const again = buildCode(d.site, d.level, d.process, parent, d.seq);
+    if (again.id !== d.id) errors.push('rebuild ' + d.id + ' -> ' + again.id);
+  });
+  PROCESSES.forEach(function (p) { if (!DOCS.some(function (d) { return d.process === p.id; })) errors.push('empty ' + p.id); });
+  SYMPTOMS.forEach(function (s) { s.ids.forEach(function (id) { if (!getDoc(id)) errors.push('symptom ' + id); }); });
+  Object.keys(DIFFS).forEach(function (id) { if (!getDoc(id)) errors.push('diff ' + id); });
+  return errors;
+}
+
+const state = {
+  view: 'process', process: 'COP02', tier: 'QP', site: 'ALL', tab: 'list', status: 'all',
+  drawerId: null, modal: null, chat: {}, agentOpen: false, agentChat: [], navOpen: true, mine: 'all'
+};
+let coderParentSnapshot = '';
+let exportTimer = null;
+let toastTimer = null;
+let reviewTimer = null;
+let booted = false;
+
+function signRate(doc) {
+  if (doc.roles && doc.roles.length) {
+    let done = 0, total = 0;
+    doc.roles.forEach(function (r) { done += r.done; total += r.total; });
+    return total ? Math.round(done * 100 / total) : 0;
+  }
+  return doc.signoff == null ? null : doc.signoff;
+}
+function trainProgress(doc) {
+  const end = parseDate(doc.eff);
+  const start = new Date(end.getFullYear(), end.getMonth(), end.getDate() - 7);
+  let day = Math.round((AS_OF - start) / 86400000) + 1;
+  if (day < 1) day = 1;
+  if (day > 7) day = 7;
+  return { day: day, start: isoDate(start), end: doc.eff };
+}
+function anchorOf(doc) {
+  if (doc.anchor) return doc.anchor;
+  if (doc.status === 'training' && doc.eff) return addDays(doc.eff, -20);
+  if (doc.status === 'approving') return '2026-11-03';
+  if (doc.eff) return addDays(doc.eff, -36);
+  return '2026-10-18';
+}
+function copyNo(id) {
+  let n = 0;
+  for (let i = 0; i < id.length; i++) n = (n + id.charCodeAt(i)) % 9000;
+  return 'CC-2026-' + (1000 + n);
+}
+function distText(doc) {
+  if (doc.site === 'GRP') return '质量中心发布 · 各工厂引用';
+  return orgOf(doc.site).name + '本地化';
+}
+function reviewLabel(doc) {
+  if (!doc.rev) return '生效后起算 12 个月';
+  const n = daysUntil(doc.rev);
+  if (n < 0) return '已超期 ' + Math.abs(n) + ' 天';
+  if (n === 0) return '今日到期';
+  return '剩余 ' + n + ' 天 · ' + doc.rev;
+}
+function sortDoc(a, b) {
+  if (a.tier !== b.tier) return a.tier - b.tier;
+  if (LEVEL_RANK[a.level] !== LEVEL_RANK[b.level]) return LEVEL_RANK[a.level] - LEVEL_RANK[b.level];
+  if (a.seq !== b.seq) return a.seq - b.seq;
+  return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+}
+const ME_NAME = '周皓成';
+function docOwn(d) {
+  return d.owner === ME_NAME || d.process === 'SP07' || String(d.clause).indexOf('7.5') === 0;
+}
+function docDue(d) {
+  return !!(d.rev && daysUntil(d.rev) >= 0 && daysUntil(d.rev) <= 30);
+}
+function relTags(d) {
+  const tags = [];
+  if (docOwn(d)) tags.push('归口');
+  if (d.status === 'approving') tags.push('待批准');
+  if (d.status === 'training') tags.push('培训');
+  if (d.impact && !d.impactTask) tags.push('待联动');
+  if (d.linked8d) tags.push('8D');
+  if (docDue(d)) tags.push('复审');
+  return tags;
+}
+function mineHit(d, bucket) {
+  const own = docOwn(d);
+  const approve = d.status === 'approving';
+  const train = d.status === 'training';
+  const impact = !!(d.impact && !d.impactTask);
+  const d8 = !!d.linked8d;
+  const review = docDue(d);
+  if (bucket === 'own') return own;
+  if (bucket === 'approve') return approve;
+  if (bucket === 'train') return train;
+  if (bucket === 'impact') return impact;
+  if (bucket === 'd8') return d8;
+  if (bucket === 'review') return review;
+  return own || approve || train || impact || d8 || review;
+}
+function mineDocs(bucket) {
+  return DOCS.filter(function (d) {
+    if (state.site !== 'ALL' && d.site !== state.site) return false;
+    return mineHit(d, bucket);
+  });
+}
+function scopedDocs() {
+  return DOCS.filter(function (d) {
+    if (state.site !== 'ALL' && d.site !== state.site) return false;
+    if (state.view === 'mine') return mineHit(d, state.mine || 'all');
+    if (state.view === 'process') return d.process === state.process;
+    if (state.tier === 'QM') return d.level === 'QM';
+    if (state.tier === 'QP') return d.level === 'QP';
+    if (state.tier === 'L3') return d.tier === 3;
+    return d.tier === 4;
+  });
+}
+function matchStatus(d) {
+  if (state.status === 'all') return true;
+  if (state.status === 'impact') return !!(d.impact && !d.impactTask);
+  if (state.status === 'd8') return !!d.linked8d;
+  return d.status === state.status;
+}
+function visibleDocs() { return scopedDocs().filter(matchStatus).sort(sortDoc); }
+function siteCount(site) { return site === 'ALL' ? DOCS.length : DOCS.filter(function (d) { return d.site === site; }).length; }
+
+function statusBadge(doc) {
+  if (doc.status === 'training') {
+    const rate = signRate(doc) || 0;
+    const tr = trainProgress(doc);
+    return '<div class="min-w-[132px]"><span class="inline-flex items-center gap-1 rounded-full bg-sky-50 px-2 py-0.5 text-[11px] font-medium text-sky-700 ring-1 ring-sky-200"><span class="pulse-dot sky"></span>培训宣贯期</span><div class="mt-1 h-1 w-full rounded bg-sky-100"><div class="h-1 rounded bg-sky-500" style="width:' + rate + '%"></div></div><div class="mt-0.5 text-[10px] text-sky-700">第 ' + tr.day + '/7 天 · 签收 ' + rate + '%</div></div>';
+  }
+  if (doc.status === 'approving') return '<span class="inline-flex items-center rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-700 ring-1 ring-amber-200">审批中</span>';
+  return '<span class="inline-flex items-center rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700 ring-1 ring-emerald-200">现行有效</span>';
+}
+function levelBadge(doc) {
+  const m = LEVELS[doc.level];
+  const tone = doc.tier === 1 ? 'bg-indigo-50 text-indigo-700 ring-indigo-200' : doc.tier === 2 ? 'bg-sky-50 text-sky-700 ring-sky-200' : doc.tier === 3 ? 'bg-violet-50 text-violet-700 ring-violet-200' : 'bg-amber-50 text-amber-800 ring-amber-200';
+  return '<span class="inline-flex rounded px-1.5 py-0.5 text-[10px] font-medium ring-1 ' + tone + '">' + m.short + ' ' + doc.level + '</span>';
+}
+function effCell(doc) {
+  if (!doc.eff) return '<span class="text-slate-300">—</span>';
+  if (doc.status === 'training') return esc(doc.eff) + '<div class="text-[10px] text-sky-600">计划生效</div>';
+  return esc(doc.eff);
+}
+function nameCell(doc) {
+  let extra = '';
+  if (doc.parent) extra += '<div class="text-[10px] text-slate-400 truncate">上级 ' + esc(doc.parent) + '</div>';
+  if (doc.impact && !doc.impactTask) extra += '<div class="text-[10px] font-medium text-amber-700">待联动修订</div>';
+  if (doc.impactTask) extra += '<div class="text-[10px] font-medium text-emerald-700">联动任务 ' + esc(doc.impactTask) + '</div>';
+  if (doc.linked8d) extra += '<div class="text-[10px] text-rose-600">' + esc(doc.linked8d) + '</div>';
+  return '<div class="font-medium text-slate-800 truncate max-w-[280px]" title="' + esc(doc.name) + '">' + esc(doc.name) + '</div>' + extra;
+}
+function kinCell(doc) {
+  const list = kids(doc.id);
+  const lag = list.some(function (k) { return k.impact && !k.impactTask; });
+  const tone = lag ? 'text-amber-700 font-semibold' : 'text-slate-600';
+  return '<button type="button" data-action="open-lineage" class="font-mono text-[12px] ' + tone + '">' + list.length + (lag ? ' · 待联动' : '') + '</button>';
+}
+
+function segBtn(action, id, label, on) {
+  return '<button type="button" data-action="' + action + '" data-id="' + id + '" class="px-3 py-1.5 rounded-md text-[12px] font-medium ' + (on ? 'bg-white text-sky-700 shadow-sm' : 'text-slate-600 hover:text-slate-900') + '">' + label + '</button>';
+}
+function lis(arr) {
+  return '<ul class="mt-1 space-y-0.5">' + arr.map(function (x) { return '<li class="text-[12px] text-slate-700 leading-5">· ' + esc(x) + '</li>'; }).join('') + '</ul>';
+}
+function kpiTile(label, value, sub) {
+  return '<div class="rounded-lg border border-slate-200 bg-white px-3 py-2"><div class="text-[11px] text-slate-500">' + esc(label) + '</div><div class="mt-0.5 text-lg font-semibold tabular-nums tracking-tight">' + esc(value) + '</div><div class="text-[11px] text-slate-500 truncate">' + sub + '</div></div>';
+}
+function box(title, en, body, tone) {
+  return '<div class="rounded-lg border px-3 py-2 ' + (tone || 'border-slate-200 bg-slate-50') + '"><div class="text-[10px] font-medium text-slate-500">' + title + ' <span class="text-slate-400">' + en + '</span></div>' + body + '</div>';
+}
+
+function processHead() {
+  const p = proc(state.process);
+  const scoped = scopedDocs();
+  const effN = scoped.filter(function (d) { return d.status === 'effective'; }).length;
+  const trN = scoped.filter(function (d) { return d.status === 'training'; }).length;
+  const lagN = scoped.filter(function (d) { return d.impact && !d.impactTask; }).length;
+  const qm = getDoc('GRP-QM-ALL00-01');
+  const n = qm ? daysUntil(qm.rev) : null;
+  const clauses = p.clauses.map(function (c) {
+    return '<button type="button" data-action="fill-search" data-q="' + esc(c) + '" class="rounded bg-slate-100 px-1 py-0 font-mono text-[10px] text-slate-700 ring-1 ring-slate-200 hover:bg-sky-50 hover:text-sky-700">' + esc(c) + '</button>';
+  }).join('');
+  function lane(title, items) {
+    return '<div class="rounded-md border border-slate-200 bg-slate-50 px-2 py-1 min-w-0"><div class="text-[10px] leading-4 text-slate-400">' + title + '</div><div class="text-[11px] leading-4 text-slate-700 truncate" title="' + esc(items.join(' · ')) + '">' + esc(items.join(' · ')) + '</div></div>';
+  }
+  return '<section class="rounded-lg border border-slate-200 bg-white px-3 py-1.5">'
+    + '<div class="flex flex-wrap items-center gap-x-2 gap-y-1">'
+    + '<span class="font-mono text-[11px] font-semibold text-sky-700 bg-sky-50 ring-1 ring-sky-200 rounded px-1.5 py-0.5">' + p.id + '</span>'
+    + '<h1 class="text-[13px] font-semibold tracking-tight">' + esc(p.full) + '</h1>'
+    + '<span class="text-[11px] text-slate-500">' + esc(p.owner) + ' · ' + esc(p.dept) + '</span>'
+    + '<span class="inline-flex items-center gap-1 text-[11px] text-slate-500">IATF ' + clauses + '</span>'
+    + '<span class="text-[11px] text-slate-600">' + scoped.length + ' 份 · 现行 ' + effN + ' · 培训 ' + trN + (lagN ? ' · 待联动 ' + lagN : '') + '</span>'
+    + '<span class="text-[11px] text-slate-500">' + esc(p.kpiName) + ' <span class="font-semibold text-slate-800">' + esc(p.kpiValue) + '</span></span>'
+    + (qm ? '<button type="button" data-action="open-doc" data-id="GRP-QM-ALL00-01" class="ml-auto text-[11px] text-indigo-700 hover:underline shrink-0">手册 ' + qm.version + ' · 复审 ' + n + ' 天</button>' : '')
+    + '</div>'
+    + '<div class="mt-1 grid grid-cols-1 lg:grid-cols-[1fr_14px_1.15fr_14px_1fr] gap-1 items-center">'
+    + lane('输入', p.inputs)
+    + '<div class="hidden lg:block text-center text-[12px] text-slate-300">→</div>'
+    + '<div class="rounded-md border border-sky-200 bg-sky-50/70 px-2 py-1 min-w-0"><div class="flex items-baseline gap-2 min-w-0"><span class="text-[10px] font-semibold tracking-widest text-sky-700 shrink-0">PROCESS</span><span class="text-[12px] font-semibold truncate">' + esc(p.name) + '</span><span class="text-[11px] text-slate-500 truncate">' + esc(p.methods.join(' · ')) + '</span></div></div>'
+    + '<div class="hidden lg:block text-center text-[12px] text-slate-300">→</div>'
+    + lane('输出', p.outputs)
+    + '</div>'
+    + '<div class="mt-1 text-[11px] leading-4 text-slate-500 truncate">资源 ' + esc(p.resources.join(' · ')) + '</div>'
+    + '</section>';
+}
+function mineHead() {
+  const bits = [
+    ['all', '全部'],
+    ['approve', '待批准'],
+    ['train', '培训'],
+    ['impact', '待联动'],
+    ['d8', '8D'],
+    ['review', '复审'],
+    ['own', '归口']
+  ];
+  const chips = bits.map(function (b) {
+    const on = (state.mine || 'all') === b[0];
+    return '<button type="button" data-action="pick-mine" data-id="' + b[0] + '" class="h-6 px-2 rounded-full text-[11px] font-medium ' + (on ? 'bg-slate-900 text-white' : 'bg-white text-slate-600 ring-1 ring-slate-200') + '">' + b[1] + ' ' + mineDocs(b[0]).length + '</button>';
+  }).join('');
+  return '<section class="rounded-lg border border-slate-200 bg-white px-3 py-1.5 flex flex-wrap items-center gap-2"><h1 class="text-[13px] font-semibold">与我相关</h1><span class="text-[11px] text-slate-500">周皓成 · 质量体系管理高级经理</span><span class="ml-auto flex flex-wrap gap-1">' + chips + '</span></section>';
+}
+function tierHead() {
+  const info = TIER_INFO[state.tier];
+  const list = scopedDocs();
+  const effN = list.filter(function (d) { return d.status === 'effective'; }).length;
+  const trN = list.filter(function (d) { return d.status === 'training'; }).length;
+  const apN = list.filter(function (d) { return d.status === 'approving'; }).length;
+  return '<section class="rounded-lg border border-slate-200 bg-white p-4 shadow-sm"><div class="text-[11px] font-medium text-slate-400">' + esc(info.en) + '</div><h1 class="text-base font-semibold tracking-tight">' + esc(info.title) + '</h1><p class="mt-1 text-[13px] text-slate-600 leading-6">' + esc(info.desc) + '</p><p class="mt-1 text-[12px] text-sky-800 bg-sky-50 ring-1 ring-sky-100 rounded-md px-2 py-1.5">' + esc(info.rule) + '</p><div class="mt-3 grid grid-cols-1 sm:grid-cols-3 gap-2">' + kpiTile('本层级文件', String(list.length), '当前组织范围') + kpiTile('现行有效', effN + ' / ' + list.length, '受控发布') + kpiTile('培训宣贯', String(trN), '审批中 ' + apN) + '</div></section>';
+}
+function bannerHtml() {
+  let label = '导出本层级索引 (ZIP)';
+  let scope = TIER_INFO[state.tier].title;
+  if (state.view === 'process') { label = '导出本过程审计卷宗 (ZIP)'; scope = proc(state.process).full; }
+  if (state.view === 'mine') { label = '导出与我相关文件 (ZIP)'; scope = '周皓成 · 待跟进'; }
+  return '<section class="rounded-lg border border-sky-200 bg-sky-50 px-3 py-1.5 flex flex-wrap items-center gap-2"><div class="min-w-0 flex-1 text-[12px] text-sky-900 truncate"><span class="font-semibold">迎审包 · ' + esc(scope) + '</span><span class="text-sky-800/80"> · 条款映射、现行版本、培训签收、8D 索引。未盖受控章的纸质件视为非受控。</span></div><button type="button" data-action="open-export" class="h-7 px-2.5 rounded-md bg-sky-700 hover:bg-sky-800 text-white text-[12px] font-medium shrink-0">' + label + '</button></section>';
+}
+function tabsHtml() {
+  const hint = state.view === 'mine' ? '按与我相关的文件过滤' : '血缘按过程 ' + state.process + ' 展开';
+  return '<div class="flex flex-wrap items-center gap-2"><div class="inline-flex p-0.5 bg-slate-200/70 rounded-lg">' + segBtn('pick-tab', 'list', '受控文件清单', state.tab === 'list') + segBtn('open-lineage', state.process, '父子血缘拓扑', false) + segBtn('pick-tab', 'calendar', '定期复审日历', state.tab === 'calendar') + '</div><span class="text-[11px] text-slate-400">' + hint + '</span></div>';
+}
+function filterChips() {
+  const base = scopedDocs();
+  const items = [
+    ['all', '全部', base.length],
+    ['effective', '现行有效', base.filter(function (d) { return d.status === 'effective'; }).length],
+    ['approving', '审批中', base.filter(function (d) { return d.status === 'approving'; }).length],
+    ['training', '培训宣贯', base.filter(function (d) { return d.status === 'training'; }).length],
+    ['impact', '待联动', base.filter(function (d) { return d.impact && !d.impactTask; }).length],
+    ['d8', '关联 8D', base.filter(function (d) { return d.linked8d; }).length]
+  ];
+  return '<div class="flex flex-wrap gap-1">' + items.map(function (it) {
+    const on = state.status === it[0];
+    return '<button type="button" data-action="pick-status" data-id="' + it[0] + '" class="h-7 px-2 rounded-full text-[11px] font-medium ' + (on ? 'bg-slate-900 text-white' : 'bg-slate-50 text-slate-600 ring-1 ring-slate-200') + '">' + it[1] + ' ' + it[2] + '</button>';
+  }).join('') + '</div>';
+}
+function relCell(doc) {
+  const tone = { '待批准': 'bg-amber-50 text-amber-800 ring-amber-200', '培训': 'bg-sky-50 text-sky-700 ring-sky-200', '待联动': 'bg-amber-50 text-amber-800 ring-amber-200', '8D': 'bg-rose-50 text-rose-700 ring-rose-200', '复审': 'bg-amber-50 text-amber-800 ring-amber-200', '归口': 'bg-slate-100 text-slate-700 ring-slate-200' };
+  return '<div class="flex flex-wrap gap-1 max-w-[148px]">' + relTags(doc).map(function (t) {
+    return '<span class="inline-flex rounded px-1.5 py-0.5 text-[10px] font-medium ring-1 ' + tone[t] + '">' + t + '</span>';
+  }).join('') + '</div>';
+}
+function tableCard() {
+  const docs = visibleDocs();
+  const showProc = state.view === 'pyramid' || state.view === 'mine';
+  const showRel = state.view === 'mine';
+  const cols = 9 + (showProc ? 1 : 0) + (showRel ? 1 : 0);
+  let body = '';
+  let lastTier = 0;
+  if (!docs.length) {
+    const empty = state.view === 'mine' ? '当前范围内没有需要你跟进的受控文件。' : '当前范围内没有受控文件。可切换组织范围，或新建一份基地本地化文件。';
+    body = '<tr><td colspan="' + cols + '" class="px-4 py-14 text-center text-sm text-slate-500">' + empty + '</td></tr>';
+  }
+  docs.forEach(function (doc) {
+    if (doc.tier !== lastTier) {
+      lastTier = doc.tier;
+      const tn = docs.filter(function (d) { return d.tier === doc.tier; }).length;
+      const label = doc.tier === 1 ? '一阶 · 质量手册' : doc.tier === 2 ? '二阶 · 程序文件' : doc.tier === 3 ? '三阶 · WI / TS / SIP / SOP' : '四阶 · 表单 / 检查表';
+      body += '<tr class="bg-slate-50/90"><td colspan="' + cols + '" class="px-3 py-1.5 text-[11px] font-medium text-slate-500">' + label + ' · ' + tn + ' 份</td></tr>';
+    }
+    const selected = state.drawerId === doc.id;
+    const warn = doc.impact && !doc.impactTask;
+    const rowCls = (selected ? 'bg-sky-50' : warn ? 'bg-amber-50/60' : 'hover:bg-slate-50') + (warn ? ' shadow-[inset_3px_0_0_#f59e0b]' : '');
+    const parent = doc.parent ? getDoc(doc.parent) : null;
+    const built = buildCode(doc.site, doc.level, doc.process, parent, doc.seq);
+    const title = built.parts.map(function (part) { return part.k + ' ' + part.v; }).join(' · ');
+    body += '<tr id="row-' + doc.id + '" data-action="open-doc" data-id="' + doc.id + '" class="cursor-pointer border-t border-slate-100 ' + rowCls + '">'
+      + '<td class="px-3 py-2 align-top">' + levelBadge(doc) + '</td>'
+      + '<td class="px-3 py-2 align-top font-mono text-[12px] font-semibold whitespace-nowrap" title="' + esc(title) + '">' + esc(doc.id) + '</td>'
+      + '<td class="px-3 py-2 align-top">' + nameCell(doc) + '</td>'
+      + (showProc ? '<td class="px-3 py-2 align-top text-[12px] text-slate-600 whitespace-nowrap">' + esc(doc.process) + '</td>' : '')
+      + (showRel ? '<td class="px-3 py-2 align-top">' + relCell(doc) + '</td>' : '')
+      + '<td class="px-3 py-2 align-top text-[12px] font-medium whitespace-nowrap">' + esc(doc.version) + '</td>'
+      + '<td class="px-3 py-2 align-top font-mono text-[12px] text-slate-700 whitespace-nowrap">' + esc(doc.clause) + '</td>'
+      + '<td class="px-3 py-2 align-top">' + statusBadge(doc) + '</td>'
+      + '<td class="px-3 py-2 align-top text-[12px] text-slate-600 whitespace-nowrap">' + effCell(doc) + '</td>'
+      + '<td class="px-3 py-2 align-top">' + kinCell(doc) + '</td>'
+      + '<td class="px-3 py-2 align-top whitespace-nowrap"><div class="flex gap-1"><button type="button" data-action="open-doc" data-id="' + doc.id + '" class="h-6 px-1.5 rounded text-[11px] text-slate-600 ring-1 ring-slate-200 hover:bg-white">详情</button><button type="button" data-action="open-aireview" data-id="' + doc.id + '" class="h-6 px-1.5 rounded text-[11px] text-indigo-700 ring-1 ring-indigo-200 hover:bg-indigo-50">预审</button><button type="button" data-action="open-diff" data-id="' + doc.id + '" class="h-6 px-1.5 rounded text-[11px] text-slate-600 ring-1 ring-slate-200 hover:bg-white">对比</button><button type="button" data-action="open-pdf" data-id="' + doc.id + '" class="h-6 px-1.5 rounded text-[11px] text-slate-600 ring-1 ring-slate-200 hover:bg-white">PDF</button></div></td>'
+      + '</tr>';
+  });
+  const headProc = showProc ? '<th class="px-3 py-2 font-medium">过程</th>' : '';
+  const headRel = showRel ? '<th class="px-3 py-2 font-medium">与我的关系</th>' : '';
+  return '<section class="rounded-lg border border-slate-200 bg-white shadow-sm overflow-hidden"><div class="px-3 py-2 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2"><div class="text-[12px] text-slate-500">显示 ' + docs.length + ' 份 · 数据时点 ' + AS_OF_ISO + '</div>' + filterChips() + '</div><div class="overflow-x-auto"><table class="w-full min-w-[1080px] text-left"><thead class="sticky top-0 z-10 bg-slate-50 text-[11px] text-slate-500"><tr><th class="px-3 py-2 font-medium">层级</th><th class="px-3 py-2 font-medium">受控编号</th><th class="px-3 py-2 font-medium">文件名称</th>' + headProc + headRel + '<th class="px-3 py-2 font-medium">现行版本</th><th class="px-3 py-2 font-medium">IATF 条款</th><th class="px-3 py-2 font-medium">生命周期</th><th class="px-3 py-2 font-medium">生效日期</th><th class="px-3 py-2 font-medium">父子关联</th><th class="px-3 py-2 font-medium">操作</th></tr></thead><tbody class="text-[13px]">' + body + '</tbody></table></div></section>';
+}
+function calendarCard() {
+  const docs = scopedDocs();
+  const year = 2026, month = 10;
+  const first = new Date(year, month, 1).getDay();
+  const dim = new Date(year, month + 1, 0).getDate();
+  const marks = {};
+  docs.forEach(function (d) {
+    if (!d.rev) return;
+    const dt = parseDate(d.rev);
+    if (dt.getFullYear() === year && dt.getMonth() === month) {
+      if (!marks[dt.getDate()]) marks[dt.getDate()] = [];
+      marks[dt.getDate()].push(d);
+    }
+  });
+  let cells = '';
+  for (let i = 0; i < first; i++) cells += '<div></div>';
+  for (let day = 1; day <= dim; day++) {
+    const today = day === 10;
+    const ev = marks[day] || [];
+    cells += '<div class="min-h-[52px] rounded-md border p-1 ' + (today ? 'border-sky-400 bg-sky-50' : 'border-slate-100') + '"><div class="text-[11px] ' + (today ? 'font-semibold text-sky-700' : 'text-slate-500') + '">' + day + '</div>' + (ev.length ? '<div class="mt-1 flex gap-0.5">' + ev.slice(0, 3).map(function () { return '<span class="h-1.5 w-1.5 rounded-full bg-sky-500"></span>'; }).join('') + '</div><div class="text-[10px] text-sky-700 mt-0.5">' + ev.length + ' 份</div>' : '') + '</div>';
+  }
+  const upcoming = docs.filter(function (d) { return d.rev && daysUntil(d.rev) >= 0; }).sort(function (a, b) { return daysUntil(a.rev) - daysUntil(b.rev); }).slice(0, 8);
+  const list = upcoming.length ? upcoming.map(function (d) {
+    const n = daysUntil(d.rev);
+    return '<div role="button" tabindex="0" data-action="focus-doc" data-id="' + d.id + '" class="w-full flex items-start justify-between gap-3 py-2 border-b border-slate-100 text-left cursor-pointer"><div class="min-w-0"><div class="font-mono text-[12px] font-semibold">' + esc(d.id) + '</div><div class="text-[12px] text-slate-600 truncate">' + esc(d.name) + '</div>' + (d.reviewNote ? '<div class="text-[10px] text-amber-700 mt-0.5">' + esc(d.reviewNote) + '</div>' : '') + '</div><div class="text-right shrink-0"><div class="text-[12px] font-medium ' + (n <= 30 ? 'text-amber-700' : 'text-slate-700') + '">' + n + ' 天</div><div class="text-[10px] text-slate-400">' + esc(d.rev) + '</div></div></div>';
+  }).join('') : '<div class="text-[12px] text-slate-500 py-6">当前范围内没有已排程的复审日。</div>';
+  const weeks = ['日', '一', '二', '三', '四', '五', '六'].map(function (w) { return '<div class="text-[10px] text-slate-400 text-center">' + w + '</div>'; }).join('');
+  return '<section class="rounded-lg border border-slate-200 bg-white shadow-sm p-4"><div class="grid grid-cols-1 lg:grid-cols-2 gap-4"><div><div class="text-sm font-semibold">2026 年 11 月</div><div class="text-[11px] text-slate-400 mb-2">今日 ' + AS_OF_ISO + ' 以天蓝色标出</div><div class="grid grid-cols-7 gap-1">' + weeks + cells + '</div></div><div><div class="text-sm font-semibold">复审清单</div><div class="text-[11px] text-slate-400 mb-2">按剩余天数排序，30 天内以琥珀色提示</div>' + list + '</div></div></section>';
+}
+
+function renderSidebar() {
+  const tabP = document.getElementById('tabProcess');
+  const tabY = document.getElementById('tabPyramid');
+  const tabM = document.getElementById('tabMine');
+  function tabCls(on) {
+    return 'rounded px-1 py-1 text-[12px] text-center ' + (on ? 'bg-white text-slate-900 shadow-sm font-semibold' : 'text-slate-500 font-medium hover:text-slate-800');
+  }
+  tabP.className = tabCls(state.view === 'process');
+  tabY.className = tabCls(state.view === 'pyramid');
+  tabM.className = tabCls(state.view === 'mine');
+  let html = '';
+  if (state.view === 'mine') {
+    const buckets = [
+      ['all', '全部相关'],
+      ['approve', '待我批准'],
+      ['train', '培训签收'],
+      ['impact', '待联动修订'],
+      ['d8', '关联 8D'],
+      ['review', '30 天内复审'],
+      ['own', '我归口的文件']
+    ];
+    html += '<div class="px-2 pt-1 pb-1 text-[11px] text-slate-400">周皓成 · 质量体系管理</div>';
+    buckets.forEach(function (b) {
+      const n = mineDocs(b[0]).length;
+      const on = (state.mine || 'all') === b[0];
+      html += '<button type="button" data-action="pick-mine" data-id="' + b[0] + '" class="w-full flex items-center gap-2 rounded-md px-2 py-1.5 text-left ' + (on ? 'bg-sky-50 text-sky-950 shadow-[inset_2px_0_0_#0284c7]' : 'hover:bg-slate-50 text-slate-700') + '"><span class="truncate text-[13px]">' + b[1] + '</span><span class="ml-auto text-[11px] tabular-nums ' + (n ? 'text-slate-500' : 'text-slate-300') + '">' + n + '</span></button>';
+    });
+  } else if (state.view === 'process' || state.view === 'board') {
+    GROUPS.forEach(function (g) {
+      const ps = PROCESSES.filter(function (p) { return p.group === g.id; });
+      const count = DOCS.filter(function (d) { return proc(d.process).group === g.id && (state.site === 'ALL' || d.site === state.site); }).length;
+      html += '<div class="px-2 pt-3 pb-1 flex items-baseline justify-between"><div class="text-[11px] font-semibold text-slate-500" title="' + esc(g.en) + '">' + g.name + ' <span class="font-normal text-slate-400">' + g.id + '</span></div><div class="text-[10px] text-slate-400">' + count + ' 份</div></div>';
+      ps.forEach(function (p) {
+        const n = DOCS.filter(function (d) { return d.process === p.id && (state.site === 'ALL' || d.site === state.site); }).length;
+        const on = state.view === 'process' && state.process === p.id;
+        const tone = g.id === 'COP' ? 'text-sky-700 bg-sky-50' : g.id === 'SP' ? 'text-violet-700 bg-violet-50' : 'text-amber-800 bg-amber-50';
+        html += '<button type="button" data-action="pick-process" data-id="' + p.id + '" title="' + esc(p.full) + '" class="w-full flex items-center gap-2 rounded-md px-2 py-1.5 text-left ' + (on ? 'bg-sky-50 text-sky-950 shadow-[inset_2px_0_0_#0284c7]' : 'hover:bg-slate-50 text-slate-700') + '"><span class="font-mono text-[10px] font-semibold shrink-0 rounded px-1 py-0.5 ' + tone + '">' + p.id + '</span><span class="truncate text-[13px]">' + esc(p.name) + '</span><span class="ml-auto text-[11px] tabular-nums ' + (n ? 'text-slate-500' : 'text-slate-300') + '">' + n + '</span></button>';
+      });
+    });
+  } else {
+    ['QM', 'QP', 'L3', 'L4'].forEach(function (key) {
+      const info = TIER_INFO[key];
+      const n = DOCS.filter(function (d) {
+        if (state.site !== 'ALL' && d.site !== state.site) return false;
+        if (key === 'QM') return d.level === 'QM';
+        if (key === 'QP') return d.level === 'QP';
+        if (key === 'L3') return d.tier === 3;
+        return d.tier === 4;
+      }).length;
+      const on = state.tier === key;
+      html += '<div role="button" tabindex="0" data-action="pick-tier" data-id="' + key + '" class="w-full text-left rounded-lg border px-3 py-3 mb-2 cursor-pointer ' + (on ? 'border-sky-300 bg-sky-50 shadow-[inset_2px_0_0_#0284c7]' : 'border-slate-200 hover:border-slate-300 bg-white') + '"><div class="flex items-center justify-between gap-2"><div class="text-[13px] font-semibold">' + esc(info.title) + '</div><div class="text-[12px] tabular-nums text-slate-500">' + n + '</div></div><div class="text-[11px] text-slate-500 mt-1 leading-5">' + esc(info.en) + '</div></div>';
+    });
+  }
+  document.getElementById('sideList').innerHTML = html;
+  const sitePick = document.getElementById('sitePick');
+  if (sitePick) {
+    sitePick.innerHTML = ORGS.map(function (s) {
+      return '<option value="' + s.id + '"' + (state.site === s.id ? ' selected' : '') + '>' + esc(s.name) + ' · ' + siteCount(s.id) + '</option>';
+    }).join('');
+  }
+  document.getElementById('sideFoot').innerHTML = '质量中心编号前缀 GRP，工厂文件使用本厂前缀。数据时点 ' + AS_OF_ISO + '。';
+}
+function docsInScope() {
+  return DOCS.filter(function (d) { return state.site === 'ALL' || d.site === state.site; });
+}
+function archCard(id, tone) {
+  const p = proc(id);
+  const docs = docsInScope().filter(function (d) { return d.process === id; });
+  const lag = docs.some(function (d) { return d.impact && !d.impactTask; });
+  const tr = docs.some(function (d) { return d.status === 'training'; });
+  const ap = docs.some(function (d) { return d.status === 'approving'; });
+  const pip = lag || ap ? 'bg-amber-400' : tr ? 'bg-sky-500' : 'bg-emerald-500';
+  const skin = tone === 'sp'
+    ? 'bg-[#e7f6ee] border-[#8fc9a6] hover:border-[#2f8f58]'
+    : 'bg-[#e7f2fb] border-[#9ec0de] hover:border-[#2f6fa8]';
+  const title = tone === 'sp' ? 'text-[#1b6840]' : 'text-[#1c4f7c]';
+  return '<button type="button" data-action="pick-process" data-id="' + id + '" class="relative min-w-0 rounded-md border px-2 py-2 text-left shadow-sm ' + skin + '"><span class="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full ' + pip + '"></span><div class="text-[12px] font-semibold leading-4 pr-2 ' + title + '">' + p.id + '<br>' + esc(p.name) + '</div><div class="mt-1 text-[10px] leading-4 text-slate-500">' + esc(p.clauses.join(' / ')) + '</div><div class="mt-0.5 text-[11px] text-slate-600">' + docs.length + ' 个文件</div></button>';
+}
+function archArrow() {
+  return '<div class="self-center text-center text-[#8aa4be] text-[16px] leading-none">›</div>';
+}
+function archFlow(ids, tone) {
+  const cols = ids.map(function (_, i) { return (i ? '14px ' : '') + 'minmax(0,1fr)'; }).join(' ');
+  const cells = ids.map(function (id, i) { return (i ? archArrow() : '') + archCard(id, tone); }).join('');
+  return '<div class="grid gap-1 items-stretch" style="grid-template-columns:' + cols + '">' + cells + '</div>';
+}
+function archOval(line1, line2) {
+  return '<div class="shrink-0 w-[68px] h-[68px] rounded-full bg-[#f8e7a0] border border-[#e3c45c] shadow-sm grid place-items-center text-center px-1"><div class="text-[12px] font-semibold text-[#7a5810] leading-4">' + line1 + '</div><div class="text-[10px] text-[#8d6c22] leading-4">' + line2 + '</div></div>';
+}
+function overviewHtml() {
+  const org = state.site === 'ALL' ? '全部组织' : orgOf(state.site).name;
+  const levels = [
+    { id: 'QM', name: '一级 · 质量手册', note: '质量方针、体系范围与过程相互作用', cls: 'bg-[#5d6eae] text-white' },
+    { id: 'QP', name: '二级 · 控制程序', note: '过程职责、输入输出与主干流程', cls: 'bg-[#3e7cb6] text-white' },
+    { id: 'L3', name: '三级 · 管理方法 / 作业指导', note: '作业指导、技术规范、检验标准', cls: 'bg-[#3b8d96] text-white' },
+    { id: 'L4', name: '四级 · 记录 / 表单', note: '过程活动形成的记录与检查表', cls: 'bg-[#4e9860] text-white' }
+  ];
+  const levelHtml = levels.map(function (lv) {
+    const n = DOCS.filter(function (d) {
+      if (state.site !== 'ALL' && d.site !== state.site) return false;
+      if (lv.id === 'QM') return d.level === 'QM';
+      if (lv.id === 'QP') return d.level === 'QP';
+      if (lv.id === 'L3') return d.tier === 3;
+      return d.tier === 4;
+    }).length;
+    return '<button type="button" data-action="pick-tier" data-id="' + lv.id + '" class="w-full rounded-md px-2.5 py-2 text-left shadow-sm ' + lv.cls + '"><div class="text-[12px] font-semibold leading-4">' + lv.name + '</div><div class="mt-0.5 text-[10px] leading-4 opacity-90">' + lv.note + '</div><div class="mt-1 text-[11px]">' + n + ' 个文件</div></button>';
+  }).join('');
+  const spTop = ['SP01', 'SP02', 'SP03', 'SP04', 'SP05', 'SP06', 'SP07'];
+  const spBot = ['SP08', 'SP09', 'SP10', 'SP11', 'SP12', 'SP13'];
+  return '<div class="bg-[#f4f6f8] min-h-full p-4 pb-24"><div><div class="text-center mb-3"><h1 class="text-[20px] font-semibold tracking-tight text-slate-800">HORSE POWERTRAIN 质量管理体系文件架构</h1><div class="text-[12px] text-slate-500 mt-1">IATF 16949:2016 过程方法 · 顾客导向 / 支持 / 管理 · ' + esc(org) + ' · ' + AS_OF_ISO + '</div><div class="text-[11px] text-slate-400 mt-0.5">点击过程进入明细。绿点现行，蓝点培训宣贯，黄点审批或待联动。</div></div>'
+    + '<div class="flex gap-3 items-start"><aside class="w-[196px] shrink-0 rounded-lg border border-dashed border-[#b7c5d6] bg-white/70 p-2 space-y-2"><div class="text-[11px] font-semibold text-slate-500 px-1">体系文件层级结构</div>' + levelHtml
+    + '<div class="rounded-md bg-[#f6e7a8] text-[#6d5412] px-2.5 py-2"><div class="text-[12px] font-semibold">参照层 · 指南 / 技术标准</div><div class="text-[10px] mt-0.5 leading-4">指导性文件与技术标准，不替代受控程序。</div></div></aside>'
+    + '<div class="flex-1 min-w-0 space-y-3"><section class="rounded-lg border border-dashed border-[#b7c5d6] bg-white/80 p-3"><div class="text-center text-[12px] font-semibold text-[#1c4f7c] mb-2">MP 管理过程<span class="font-normal text-slate-500"> · IATF 条款 4 / 5 / 6 / 9 / 10 · 评估过程绩效并产生决策</span></div>' + archFlow(['MP01', 'MP02', 'MP03', 'MP04', 'MP05'], 'mp') + '<div class="text-center text-[11px] text-slate-400 mt-2">策划 · 实施 · 检查 · 改进（PDCA）</div></section>'
+    + '<section class="rounded-lg border border-dashed border-[#b7c5d6] bg-white/80 p-3"><div class="text-center text-[12px] font-semibold text-[#1c4f7c] mb-2">COP 顾客导向过程<span class="font-normal text-slate-500"> · IATF 条款 8 · 从顾客需求识别到产品实现、交付与售后</span></div><div class="flex items-center gap-2"><div class="self-center">' + archOval('顾客', '需求 / CSR') + '</div><div class="flex-1 min-w-0">' + archFlow(['COP01', 'COP02', 'COP03', 'COP04', 'COP05', 'COP06'], 'cop') + '</div><div class="self-center">' + archOval('顾客', '满意 / 抱怨') + '</div></div></section>'
+    + '<section class="rounded-lg border border-dashed border-[#b7c5d6] bg-white/80 p-3"><div class="text-center text-[12px] font-semibold text-[#1b6840] mb-2">SP 支持过程<span class="font-normal text-slate-500"> · IATF 条款 7 / 8.4 / 8.7 · 为顾客导向过程提供资源与能力</span></div>' + archFlow(spTop, 'sp') + '<div class="mt-2">' + archFlow(spBot, 'sp') + '</div></section>'
+    + '</div></div></div></div>';
+}
+function renderMain() {
+  if (state.view === 'board') {
+    document.getElementById('main').innerHTML = overviewHtml();
+    return;
+  }
+  const head = state.view === 'process' ? processHead() : state.view === 'mine' ? mineHead() : tierHead();
+  const stack = state.view === 'pyramid' ? 'p-4 space-y-3' : 'p-3 space-y-2';
+  document.getElementById('main').innerHTML = '<div class="' + stack + '">' + head + bannerHtml() + tabsHtml() + (state.tab === 'calendar' ? calendarCard() : tableCard()) + '</div>';
+}
+
+function workflowOf(doc) {
+  const a = anchorOf(doc);
+  const steps = [
+    { k: '起草', who: doc.owner, org: doc.dept, date: a },
+    { k: '跨部门会签', who: '研发 / ME / SQE / 制造', org: '相关方', date: addDays(a, 4) },
+    { k: '体系批准', who: '周皓成', org: '质量体系管理', date: addDays(a, 9) },
+    { k: '总监批准', who: '周衡', org: '质量管理部', date: addDays(a, 12) },
+    { k: '培训宣贯', who: '相关岗位', org: '7 日签收', date: (doc.status === 'training' && doc.eff) ? addDays(doc.eff, -7) : addDays(a, 13) }
+  ];
+  let current = 5;
+  if (doc.status === 'approving') current = 1;
+  if (doc.status === 'training') current = 4;
+  return steps.map(function (s, i) {
+    return { k: s.k, who: s.who, org: s.org, date: s.date, state: i < current ? 'done' : i === current ? 'doing' : 'wait' };
+  });
+}
+function workflowHtml(doc) {
+  const steps = workflowOf(doc);
+  return '<ol class="space-y-0">' + steps.map(function (s, i) {
+    const dot = s.state === 'done' ? 'bg-emerald-500' : s.state === 'doing' ? 'bg-sky-500' : 'bg-slate-300';
+    const line = i === steps.length - 1 ? '' : '<span class="w-px flex-1 bg-slate-200"></span>';
+    let when = '';
+    if (s.state === 'done') when = s.date;
+    else if (s.state === 'doing') when = daysUntil(s.date) > 0 ? '进行中' : s.date + ' · 进行中';
+    else when = '未开始';
+    return '<li class="flex gap-3"><div class="flex flex-col items-center"><span class="h-2.5 w-2.5 rounded-full ' + dot + ' mt-1"></span>' + line + '</div><div class="pb-3"><div class="text-[12px] font-medium">' + s.k + '</div><div class="text-[11px] text-slate-500">' + esc(s.who) + ' · ' + esc(s.org) + ' · ' + esc(when) + '</div></div></li>';
+  }).join('') + '</ol>';
+}
+function eightDHtml(doc) {
+  if (!doc.linked8d) return '<div class="rounded-md border border-dashed border-slate-200 px-3 py-2 text-[12px] text-slate-400">本文件未挂接未关闭的 8D 或内审不符合项。</div>';
+  const steps = EIGHTD.steps.map(function (s) {
+    const tone = s.state === 'done' ? 'text-emerald-700' : s.state === 'open' ? 'text-sky-700' : 'text-rose-700';
+    const tag = s.state === 'done' ? '完成' : s.state === 'open' ? '进行中' : '锁定';
+    return '<div class="flex gap-2 text-[12px]"><span class="font-mono w-8 shrink-0 ' + tone + '">' + s.k + '</span><div><div class="font-medium">' + s.t + ' · ' + tag + '</div><div class="text-slate-500">' + esc(s.d) + '</div></div></div>';
+  }).join('');
+  return '<div class="rounded-lg border border-rose-200 bg-rose-50/50 p-3"><div class="flex items-center justify-between gap-2"><div class="font-mono text-[12px] font-semibold text-rose-700">' + EIGHTD.id + '</div><span class="text-[10px] font-medium text-rose-700 bg-white ring-1 ring-rose-200 rounded px-1.5 py-0.5">D7 未闭环</span></div><div class="text-[13px] font-medium mt-1">' + esc(EIGHTD.title) + '</div><div class="text-[11px] text-slate-500">' + esc(EIGHTD.customer) + '</div><div class="mt-2 space-y-2">' + steps + '</div><p class="mt-2 text-[11px] text-rose-800">只有关联受控文件完成生效并且岗位签收闭环，8D 才允许关闭。</p></div>';
+}
+function segmentHtml(doc) {
+  const parent = doc.parent ? getDoc(doc.parent) : null;
+  const built = buildCode(doc.site, doc.level, doc.process, parent, doc.seq);
+  return '<div class="flex flex-wrap gap-1">' + built.parts.map(function (part) {
+    return '<div class="rounded-md bg-slate-50 px-2 py-1 ring-1 ring-slate-200"><div class="font-mono text-[12px] font-semibold">' + esc(part.v) + '</div><div class="text-[10px] text-slate-500">' + esc(part.k) + ' · ' + esc(part.s) + '</div></div>';
+  }).join('') + '</div>';
+}
+function chats(doc) {
+  if (!state.chat[doc.id]) {
+    state.chat[doc.id] = [
+      { role: 'user', text: '请依据 ' + doc.id + ' 说明它如何覆盖 IATF 16949 条款 ' + doc.clause + '。' },
+      { role: 'ai', text: answer(doc, '条款覆盖') }
+    ];
+  }
+  return state.chat[doc.id];
+}
+function messageHtml(doc) {
+  return chats(doc).map(function (m) {
+    const mine = m.role === 'user';
+    return '<div class="flex ' + (mine ? 'justify-end' : 'justify-start') + '"><div class="max-w-[92%] rounded-lg px-2.5 py-1.5 text-[12px] leading-5 whitespace-pre-wrap ' + (mine ? 'bg-sky-600 text-white' : 'bg-slate-100 text-slate-700') + '">' + esc(m.text) + '</div></div>';
+  }).join('');
+}
+function answer(doc, q) {
+  const p = proc(doc.process);
+  const list = kids(doc.id);
+  const parent = doc.parent ? getDoc(doc.parent) : null;
+  const rate = signRate(doc);
+  const days = daysUntil(doc.rev);
+  const s = String(q || '').toLowerCase();
+  if (s.indexOf('编码') >= 0 || s.indexOf('编号') >= 0 || s.indexOf('取号') >= 0 || s.indexOf('拆') >= 0) {
+    return '编号 ' + doc.id + ' 按五段式规则解析：\n基地 ' + doc.site + ' · 层级 ' + doc.level + '（' + LEVELS[doc.level].name + '）· 过程 ' + doc.process + ' ' + p.name + '。\n' + (parent ? '挂载父文件 ' + parent.id + '。父程序升版时纳入影响面分析。' : '本文件按独立流水取号。') + '\n锁号后写入发放台账，已用号不会重发。';
+  }
+  if (s.indexOf('8d') >= 0 || s.indexOf('客诉') >= 0 || s.indexOf('关闭') >= 0 || s.indexOf('反哺') >= 0) {
+    if (!doc.linked8d) return doc.id + ' 当前没有未关闭的 8D 或内审不符合项。\n若本文件被引用为 D7 措施，需先建立关联。培训签收未完成或下游检查表未联动修订前，系统不允许关闭该 8D。';
+    return '关联 ' + doc.linked8d + '（' + EIGHTD.title + '）。\n根因指向 Gate3 未强制确认壳体防错，特殊特性 SC-12 传递中断。\nD7 要求修订阶段门指导书并联动 Gate3 检查表。\n当前' + (doc.status === 'training' ? '文件处于 7 日培训宣贯期，签收率 ' + rate + '%' : (doc.impact ? '检查表仍引用旧版准则' : '措施尚未形成生效闭环')) + '。\n在受控文件生效且岗位签收完成前，D8 关闭保持锁定。';
+  }
+  if (s.indexOf('培训') >= 0 || s.indexOf('签收') >= 0 || s.indexOf('宣贯') >= 0) {
+    if (doc.status !== 'training') return doc.id + ' ' + doc.version + ' 当前为「' + STATUS[doc.status].label + '」，不在 7 日培训窗口内。\n历史签收可从审计卷宗导出。';
+    const tr = trainProgress(doc);
+    return doc.id + ' 已批准，处于发布即培训窗口：第 ' + tr.day + '/7 天，计划生效 ' + doc.eff + '。\n综合签收率 ' + rate + '%。未签收岗位可以阅读，但不能作为独立上岗依据。\n签收率达到 100% 且窗口结束后，状态转为现行有效，并回写关联 8D。';
+  }
+  if (s.indexOf('复审') >= 0 || s.indexOf('到期') >= 0) {
+    if (!doc.rev) return doc.id + ' 尚未生效，复审周期自生效日起算 12 个月。';
+    return doc.id + ' 复审日 ' + doc.rev + '，相对 ' + AS_OF_ISO + (days < 0 ? ' 已超期 ' + Math.abs(days) + ' 天' : ' 剩余 ' + days + ' 天') + '。\n' + (doc.reviewNote || '复审结论可以是继续有效、升版或作废。') + '\n超期未复审会在迎审包中单列。';
+  }
+  if (s.indexOf('血缘') >= 0 || s.indexOf('影响') >= 0 || s.indexOf('联动') >= 0 || s.indexOf('下游') >= 0) {
+    const lines = list.map(function (k) { return k.id + ' ' + k.name + (k.impact && !k.impactTask ? '（待联动）' : ''); }).join('\n');
+    return doc.id + ' 的直接下级 ' + list.length + ' 份。' + (parent ? '\n上级文件：' + parent.id + ' ' + parent.name + '。' : '\n本文件为过程主干或独立文件。') + (lines ? '\n下级：\n' + lines : '') + '\n父程序升版后，系统比对下级是否仍引用旧准则。未对齐的四级检查表会阻塞相关 8D 关闭。';
+  }
+  let extra = '';
+  if (doc.name.indexOf('LPA') >= 0) extra += '\n分层审核（LPA）在 IATF 中归入制造过程审核 9.2.2.3，并叠加顾客特定要求。';
+  if (doc.process === 'MP05') extra += '\n质量成本不是单独条款。本文件把它作为 9.1.1 的经营指标，并响应顾客对 CoQ 的特定要求。';
+  if (doc.linked8d) extra += '\n本文件已挂接 ' + doc.linked8d + '。培训签收未完成或下游检查表未联动修订前，该 8D 不能关闭。';
+  if (doc.impact && !doc.impactTask) extra += '\n影响面：' + doc.impact;
+  return '依据现行受控文件 ' + doc.id + '《' + doc.name + '》' + doc.version + '，条款 ' + doc.clause + ' 的覆盖关系如下：\n1. 过程归属 ' + doc.process + ' ' + p.name + '，Owner ' + p.owner + '（' + p.dept + '）。\n2. 第 4 节要求过程输出「' + p.outputs[0] + '」必须能追溯到本文件规定的记录。\n3. 成文信息按 7.5.3 控制：唯一编号、现行版本、发放范围' + (doc.rev ? '与复审日 ' + doc.rev : '') + '。\n4. 建议查阅章节：1 目的、4 过程要求、6 记录。' + extra;
+}
+function paintMessages(doc) {
+  const log = document.getElementById('aiLog');
+  if (!log) return;
+  log.innerHTML = messageHtml(doc);
+  log.scrollTop = log.scrollHeight;
+}
+function ask(text) {
+  const doc = getDoc(state.drawerId);
+  if (!doc) return;
+  text = String(text || '').trim().slice(0, 200);
+  if (!text) return;
+  chats(doc).push({ role: 'user', text: text });
+  paintMessages(doc);
+  const hold = document.getElementById('aiHold');
+  if (hold) hold.classList.remove('hidden');
+  const input = document.getElementById('aiInput');
+  if (input) input.value = '';
+  setTimeout(function () {
+    if (state.drawerId !== doc.id) return;
+    chats(doc).push({ role: 'ai', text: answer(doc, text) });
+    paintMessages(doc);
+    const hold2 = document.getElementById('aiHold');
+    if (hold2) hold2.classList.add('hidden');
+  }, 680);
+}
+function drawerHtml(doc) {
+  const p = proc(doc.process);
+  const rate = signRate(doc);
+  const days = doc.rev ? daysUntil(doc.rev) : null;
+  const dayTone = days != null && days <= 30 ? 'text-amber-700' : 'text-slate-800';
+  const list = kids(doc.id);
+  const links = (doc.parent ? '<button type="button" data-action="focus-doc" data-id="' + doc.parent + '" class="text-[11px] font-mono text-sky-700">' + esc(doc.parent) + '</button>' : '<span class="text-[11px] text-slate-400">无上级</span>')
+    + '<span class="text-[11px] text-slate-400">下级 ' + list.length + '</span>'
+    + list.slice(0, 4).map(function (k) { return '<button type="button" data-action="focus-doc" data-id="' + k.id + '" class="text-[11px] font-mono text-slate-600">' + esc(k.id) + '</button>'; }).join('');
+  let roleHtml = '';
+  if (doc.status === 'training') {
+    const tr = trainProgress(doc);
+    roleHtml = '<div class="rounded-lg border border-sky-200 bg-sky-50/60 p-3"><div class="text-[12px] font-medium text-sky-900">发布即培训 · 第 ' + tr.day + '/7 天 · 签收 ' + (rate || 0) + '%</div><div class="text-[11px] text-sky-800 mt-0.5">' + esc(tr.start) + ' 至 ' + esc(tr.end) + '，窗口结束且签收完成后转为现行有效。</div>'
+      + (doc.roles ? '<div class="mt-2 space-y-1">' + doc.roles.map(function (r) {
+        const pct = Math.round(r.done * 100 / r.total);
+        return '<div class="flex items-center gap-2 text-[11px]"><span class="w-28 shrink-0 text-slate-600">' + esc(r.role) + '</span><div class="flex-1 h-1 bg-sky-100 rounded"><div class="h-1 bg-sky-500 rounded" style="width:' + pct + '%"></div></div><span class="tabular-nums text-slate-500">' + r.done + '/' + r.total + '</span></div>';
+      }).join('') + '</div>' : '') + '</div>';
+  }
+  return '<div class="flex flex-col h-full"><div class="h-14 shrink-0 px-4 flex items-center gap-2 border-b border-slate-200"><div class="min-w-0 flex-1"><div class="font-mono text-[12px] font-semibold truncate">' + esc(doc.id) + '</div><div class="text-[11px] text-slate-500 truncate">' + esc(doc.name) + '</div></div><button type="button" data-action="close-drawer" class="h-8 w-8 rounded-md hover:bg-slate-100 text-slate-500" aria-label="关闭">×</button></div>'
+    + '<div class="flex-1 overflow-y-auto px-4 py-3 space-y-3"><div class="relative rounded-lg border border-slate-200 p-3 pr-24"><div class="absolute right-3 top-3 stamp" aria-hidden="true"><div class="text-[9px] tracking-[0.14em]">CONTROLLED</div><div class="text-[13px] font-semibold leading-none">COPY</div><div class="text-[8px] tracking-widest mt-0.5">受控副本</div></div>'
+    + '<div class="grid grid-cols-2 gap-x-3 gap-y-2 text-[12px]"><div><div class="text-[10px] text-slate-400">归口部门</div><div>' + esc(doc.dept) + '</div></div><div><div class="text-[10px] text-slate-400">流程 Owner</div><div>' + esc(doc.owner) + '</div></div><div><div class="text-[10px] text-slate-400">版本</div><div>' + esc(doc.version) + (doc.prev ? ' <span class="text-slate-400">上一版 ' + esc(doc.prev) + '</span>' : '') + '</div></div><div><div class="text-[10px] text-slate-400">复审倒计时</div><div class="' + dayTone + '">' + esc(reviewLabel(doc)) + '</div></div><div><div class="text-[10px] text-slate-400">IATF 条款</div><div class="font-mono">' + esc(doc.clause) + '</div></div><div><div class="text-[10px] text-slate-400">发放范围</div><div>' + esc(distText(doc)) + '</div></div><div><div class="text-[10px] text-slate-400">副本号</div><div class="font-mono">' + copyNo(doc.id) + '</div></div><div><div class="text-[10px] text-slate-400">页数</div><div>' + doc.pages + '</div></div></div>'
+    + (doc.dcr ? '<div class="mt-2 text-[11px] text-sky-800 bg-sky-50 rounded px-2 py-1">设计变更请求 ' + esc(doc.dcr) + ' 起草中，升版路径 ' + esc(doc.version) + ' → 下一版</div>' : '')
+    + (doc.reviewNote ? '<div class="mt-2 text-[11px] text-amber-800">' + esc(doc.reviewNote) + '</div>' : '')
+    + '</div>' + segmentHtml(doc) + roleHtml + eightDHtml(doc)
+    + '<div><div class="text-[11px] font-medium text-slate-500 mb-2">审批工作流</div>' + workflowHtml(doc) + '</div>'
+    + '<div class="flex flex-wrap gap-1.5">' + links + '</div></div>'
+    + '<div class="shrink-0 border-t border-slate-200 px-3 py-2"><div class="flex items-center justify-between"><div class="text-[11px] font-medium text-slate-600">体系知识助手</div><div class="text-[10px] text-slate-400">基于本文件</div></div><div id="aiLog" class="mt-2 h-36 overflow-y-auto space-y-2">' + messageHtml(doc) + '</div><div id="aiHold" class="hidden text-[11px] text-slate-400 mt-1">正在依据受控条款检索…</div><div class="mt-2 flex flex-wrap gap-1"><button type="button" data-action="ai-chip" data-q="这条编号怎么拆" class="h-6 px-2 rounded-full bg-slate-100 text-[11px] text-slate-600">编号怎么拆</button><button type="button" data-action="ai-chip" data-q="关联 8D 能否关闭" class="h-6 px-2 rounded-full bg-slate-100 text-[11px] text-slate-600">8D 能否关闭</button><button type="button" data-action="ai-chip" data-q="培训签收到多少" class="h-6 px-2 rounded-full bg-slate-100 text-[11px] text-slate-600">签收进度</button><button type="button" data-action="ai-chip" data-q="下游要不要联动" class="h-6 px-2 rounded-full bg-slate-100 text-[11px] text-slate-600">下游联动</button></div><form id="aiForm" class="mt-2 flex gap-1"><input id="aiInput" autocomplete="off" placeholder="问这份文件的条款、复审或 8D" class="flex-1 h-8 px-2 rounded-md ring-1 ring-slate-200 text-[12px] focus:outline-none focus:ring-2 focus:ring-sky-500" /><button type="submit" class="h-8 px-3 rounded-md bg-slate-900 text-white text-[12px]">发送</button></form></div>'
+    + '<div class="shrink-0 p-3 border-t border-slate-200 space-y-2"><button type="button" data-action="open-aireview" data-id="' + doc.id + '" class="w-full h-9 rounded-md bg-indigo-600 hover:bg-indigo-700 text-white text-[12px] font-medium">AI 格式预审</button><div class="grid grid-cols-2 gap-2"><button type="button" data-action="start-dcr" data-id="' + doc.id + '" class="h-9 rounded-md bg-sky-600 hover:bg-sky-700 text-white text-[12px] font-medium">' + (doc.dcr ? 'DCR 已创建' : '发起升版修改 (DCR)') + '</button><button type="button" data-action="print-doc" data-id="' + doc.id + '" class="h-9 rounded-md bg-white text-slate-700 ring-1 ring-slate-200 text-[12px] font-medium hover:bg-slate-50">打印受控原件</button></div></div></div>';
+}
+function renderDrawer() {
+  const el = document.getElementById('drawer');
+  const shade = document.getElementById('shade');
+  const doc = state.drawerId ? getDoc(state.drawerId) : null;
+  if (!doc) {
+    el.classList.remove('open');
+    shade.classList.add('hidden');
+    el.innerHTML = '';
+    return;
+  }
+  shade.classList.remove('hidden');
+  el.classList.add('open');
+  el.innerHTML = drawerHtml(doc);
+  const log = document.getElementById('aiLog');
+  if (log) log.scrollTop = log.scrollHeight;
+}
+
+function runSearch(q) {
+  const s = q.toLowerCase();
+  const docs = DOCS.filter(function (d) {
+    const p = proc(d.process);
+    const blob = [d.id, d.name, d.clause, d.owner, d.dept, d.linked8d || '', p.name, p.full, p.id].join(' ').toLowerCase();
+    return blob.indexOf(s) >= 0;
+  });
+  const symptoms = SYMPTOMS.filter(function (x) {
+    return x.keys.some(function (k) { return k.toLowerCase().indexOf(s) >= 0 || s.indexOf(k.toLowerCase()) >= 0; });
+  });
+  const clauseMap = {};
+  function addClause(c, d) {
+    if (!clauseMap[c]) clauseMap[c] = [];
+    if (clauseMap[c].indexOf(d) < 0) clauseMap[c].push(d);
+  }
+  DOCS.forEach(function (d) {
+    String(d.clause).split(/[/、,，]/).forEach(function (raw) {
+      const c = raw.trim();
+      if (!c) return;
+      if (c.toLowerCase().indexOf(s) >= 0 || s.indexOf(c.toLowerCase()) >= 0) addClause(c, d);
+    });
+  });
+  PROCESSES.forEach(function (p) {
+    p.clauses.forEach(function (c) {
+      if (c.toLowerCase().indexOf(s) >= 0 || s.indexOf(c.toLowerCase()) >= 0) {
+        DOCS.filter(function (d) { return d.process === p.id; }).forEach(function (d) { addClause(c, d); });
+      }
+    });
+  });
+  return { docs: docs, symptoms: symptoms, clauseMap: clauseMap };
+}
+function onSearch() {
+  const q = document.getElementById('q').value.trim();
+  const pop = document.getElementById('searchPop');
+  if (q.length < 2) { pop.classList.add('hidden'); pop.innerHTML = ''; return; }
+  const result = runSearch(q);
+  const keys = Object.keys(result.clauseMap).sort(function (a, b) { return b.length - a.length || (a < b ? -1 : 1); }).slice(0, 4);
+  let html = '';
+  if (result.symptoms.length) {
+    html += '<div class="px-3 pt-2 text-[10px] font-medium text-slate-400">故障现象</div>';
+    result.symptoms.forEach(function (sym) {
+      html += '<div class="px-3 py-2 border-b border-slate-100"><div class="text-[12px] font-medium">' + esc(sym.title) + '</div><div class="text-[11px] text-slate-500">' + esc(sym.note) + '</div><div class="mt-1 flex flex-wrap gap-1">' + sym.ids.map(function (id) { return '<button type="button" data-action="focus-doc" data-id="' + id + '" class="font-mono text-[11px] text-sky-700">' + id + '</button>'; }).join('') + '</div></div>';
+    });
+  }
+  if (keys.length) {
+    html += '<div class="px-3 pt-2 text-[10px] font-medium text-slate-400">条款</div>';
+    keys.forEach(function (c) {
+      html += '<button type="button" data-action="fill-search" data-q="' + esc(c) + '" class="w-full text-left px-3 py-1.5 hover:bg-slate-50 text-[12px]"><span class="font-mono font-semibold">' + esc(c) + '</span> <span class="text-slate-400">' + result.clauseMap[c].length + ' 份相关文件</span></button>';
+    });
+  }
+  html += '<div class="px-3 pt-2 text-[10px] font-medium text-slate-400">受控文件</div>';
+  if (!result.docs.length) html += '<div class="px-3 py-3 text-[12px] text-slate-500">没有文件名或编号直接命中。可试 8.3、7.5、异响、MSA。</div>';
+  result.docs.slice(0, 6).forEach(function (d) {
+    html += '<div role="button" tabindex="0" data-action="focus-doc" data-id="' + d.id + '" class="w-full text-left px-3 py-2 hover:bg-slate-50 border-t border-slate-50 cursor-pointer"><div class="font-mono text-[12px] font-semibold">' + esc(d.id) + '</div><div class="text-[12px] text-slate-600 truncate">' + esc(d.name) + ' · ' + esc(d.clause) + '</div></div>';
+  });
+  pop.innerHTML = html;
+  pop.classList.remove('hidden');
+}
+function focusDoc(id) {
+  const doc = getDoc(id);
+  if (!doc) return;
+  closeModal();
+  state.site = 'ALL';
+  state.status = 'all';
+  state.tab = 'list';
+  if (doc.level === 'QM') { state.view = 'pyramid'; state.tier = 'QM'; }
+  else { state.view = 'process'; state.process = doc.process; }
+  state.drawerId = id;
+  const pop = document.getElementById('searchPop');
+  if (pop) pop.classList.add('hidden');
+  render();
+  const row = document.getElementById('row-' + id);
+  if (row) row.scrollIntoView({ block: 'center' });
+  toast('已定位 ' + id);
+}
+function fillSearch(q) {
+  const input = document.getElementById('q');
+  input.value = q;
+  onSearch();
+  input.focus();
+  const n = runSearch(q).docs.length;
+  toast('条款 ' + q + ' · 命中 ' + n + ' 份受控文件');
+}
+
+function modeHint(form) {
+  const mode = form.built.mode;
+  if (mode === 'qp') return '二级程序不挂父文件。流水在同一基地、同一过程内递增，已用编号不会重发。';
+  if (mode === 'qm') return form.site === 'GRP' ? '质量手册覆盖全过程，过程段固定为 ALL00。质量中心保持一份现行手册。' : '工厂级质量手册需质量总监特批，且不得低于质量中心手册 GRP-QM-ALL00-01。';
+  if (mode === 'mount3') return '已挂载 ' + form.parent.id + '。挂载号 = 父程序流水 + 本层级子序号。父程序升版时，本文件进入影响面分析。';
+  if (mode === 'mount4') return '四级表单挂在程序流水之下。父程序升版后，若仍引用旧准则，系统会预警联动修订，并可能阻塞关联 8D 关闭。';
+  return '未挂载父程序，按四位独立流水取号，适用于基地本地化标准，例如 HZB-SIP-SP01-0058。审核时需说明它与哪份程序配套。';
+}
+function readForm() {
+  const site = document.getElementById('cSite').value;
+  const level = document.getElementById('cLevel').value;
+  const process = level === 'QM' ? 'ALL00' : document.getElementById('cProcess').value;
+  const parentId = document.getElementById('cParent').value;
+  const parent = parentId ? getDoc(parentId) : null;
+  const name = document.getElementById('cName').value.trim();
+  const raw = document.getElementById('cSeq').value.trim();
+  const auto = raw === '';
+  let seq = null;
+  if (!auto) {
+    if (!/^\d+$/.test(raw) || parseInt(raw, 10) < 1) return { error: '流水号须为正整数', name: name, siblings: [] };
+    seq = parseInt(raw, 10);
+  }
+  const siblings = DOCS.filter(function (d) {
+    return d.site === site && d.level === level && d.process === process && (d.parent || null) === (parent ? parent.id : null);
+  });
+  if (auto) seq = siblings.reduce(function (m, d) { return Math.max(m, d.seq); }, 0) + 1;
+  let bumped = false;
+  let guard = 0;
+  let built = null;
+  while (guard < 400) {
+    built = buildCode(site, level, process, parent, seq);
+    const clash = DOCS.some(function (d) { return d.id === built.id; });
+    if (!clash) return { site: site, level: level, process: process, parent: parent, seq: seq, auto: auto, bumped: bumped, built: built, name: name, siblings: siblings };
+    if (!auto) return { error: '编号 ' + built.id + ' 已被占用', clash: true, built: built, name: name, siblings: siblings, site: site, level: level };
+    seq += 1;
+    bumped = true;
+    guard += 1;
+  }
+  return { error: '无法分配空号', name: name, siblings: [] };
+}
+function refillParent(process, level) {
+  const sel = document.getElementById('cParent');
+  const prev = sel.value;
+  const tier = LEVELS[level].tier;
+  const list = tier >= 3 ? DOCS.filter(function (d) { return d.process === process && d.level === 'QP'; }).sort(sortDoc) : [];
+  sel.innerHTML = '<option value="">不挂载，使用基地独立流水号</option>' + list.map(function (p) {
+    return '<option value="' + p.id + '">' + p.id + ' ' + esc(p.name) + '</option>';
+  }).join('');
+  sel.disabled = tier < 3;
+  if (tier >= 3) {
+    const ok = Array.prototype.some.call(sel.options, function (o) { return o.value === prev && prev; });
+    sel.value = ok ? prev : (list[0] ? list[0].id : '');
+  } else sel.value = '';
+}
+function paintCoderPreview() {
+  const form = readForm();
+  const idEl = document.getElementById('coderId');
+  const segEl = document.getElementById('coderSegs');
+  const hintEl = document.getElementById('coderHint');
+  const usedEl = document.getElementById('coderUsed');
+  const lock = document.getElementById('coderLock');
+  const nameEl = document.getElementById('cName');
+  if (!idEl) return;
+  const ph = { QM: '质量手册', QP: '某某控制程序', WI: '某某作业指导书', TS: '某某技术规范', SIP: '某某检验标准', SOP: '某某操作卡', FM: '某某记录表', CK: '某某检查表' };
+  if (nameEl && document.activeElement !== nameEl) nameEl.placeholder = '文件名称，例如：' + (ph[form.level] || '受控文件');
+  if (form.built) {
+    const last = idEl.getAttribute('data-last');
+    if (last && last !== form.built.id) {
+      idEl.classList.add('bg-sky-50');
+      setTimeout(function () { idEl.classList.remove('bg-sky-50'); }, 280);
+    }
+    idEl.setAttribute('data-last', form.built.id);
+    idEl.textContent = form.built.id;
+    segEl.innerHTML = form.built.parts.map(function (part) {
+      return '<div class="min-w-[72px]"><div class="text-[10px] text-slate-400">' + esc(part.k) + '</div><div class="font-mono text-sm font-semibold text-slate-900">' + esc(part.v) + '</div><div class="text-[10px] text-slate-500">' + esc(part.s) + '</div></div>';
+    }).join('<div class="text-slate-300 font-mono self-center">-</div>');
+  } else {
+    idEl.textContent = '—';
+    segEl.innerHTML = '';
+  }
+  let tone = 'bg-sky-50 text-sky-900';
+  let hint = form.built ? modeHint(form) : (form.error || '');
+  if (form.bumped) hint += ' 已自动跳过占用号。';
+  if (form.error) { tone = 'bg-rose-50 text-rose-800'; hint = form.error; }
+  else if (form.built && form.built.mode === 'free' && form.built.tier >= 3) tone = 'bg-amber-50 text-amber-900';
+  else if (form.level === 'QM' && form.site !== 'GRP') tone = 'bg-amber-50 text-amber-900';
+  if (!form.error && (!form.name || form.name.length < 2)) hint += ' 填写文件名称后可锁号。';
+  hintEl.className = 'text-[12px] leading-5 rounded-md px-3 py-2 ' + tone;
+  hintEl.textContent = hint;
+  const ids = (form.siblings || []).map(function (d) { return d.id; }).sort();
+  usedEl.textContent = ids.length ? ('同规则已占用 ' + ids.length + ' 个：' + ids.slice(0, 6).join('、') + (ids.length > 6 ? ' 等' : '')) : '同规则下尚无已占用编号。';
+  lock.disabled = !!(form.error || !form.name || form.name.length < 2);
+}
+function onCoderInput() {
+  const levelEl = document.getElementById('cLevel');
+  if (!levelEl) return;
+  const level = levelEl.value;
+  const processEl = document.getElementById('cProcess');
+  processEl.disabled = level === 'QM';
+  const key = processEl.value + '|' + level;
+  if (key !== coderParentSnapshot) {
+    coderParentSnapshot = key;
+    refillParent(processEl.value, level);
+  }
+  paintCoderPreview();
+}
+function lockNumber() {
+  const form = readForm();
+  if (form.error || !form.name || form.name.length < 2) { paintCoderPreview(); return; }
+  const pmeta = proc(form.process);
+  make({
+    site: form.site, level: form.level, process: form.level === 'QM' ? 'ALL00' : form.process,
+    seq: form.seq, parentId: form.parent ? form.parent.id : null, name: form.name,
+    version: 'V0.1', clause: pmeta.clauses[0], status: 'approving', anchor: AS_OF_ISO,
+    owner: pmeta.owner, dept: pmeta.dept
+  });
+  const doc = DOCS[DOCS.length - 1];
+  closeModal();
+  state.status = 'all';
+  state.tab = 'list';
+  state.drawerId = doc.id;
+  if (doc.level === 'QM') { state.view = 'pyramid'; state.tier = 'QM'; }
+  else { state.view = 'process'; state.process = doc.process; }
+  if (state.site !== 'ALL' && state.site !== doc.site) state.site = doc.site;
+  toast('已锁定编号 ' + doc.id + '，起草任务已生成，状态为审批中。');
+  render();
+  const row = document.getElementById('row-' + doc.id);
+  if (row) row.scrollIntoView({ block: 'center' });
+}
+function coderDefaults() {
+  const site = state.site === 'ALL' ? 'GRP' : state.site;
+  const process = state.view === 'process' ? state.process : 'COP02';
+  return { site: site, level: 'TS', process: process };
+}
+function coderHtml() {
+  const d = coderDefaults();
+  const siteOpts = ORGS.filter(function (s) { return s.id !== 'ALL'; }).map(function (s) {
+    return '<option value="' + s.id + '"' + (s.id === d.site ? ' selected' : '') + '>' + esc(s.name) + ' ' + s.code + '</option>';
+  }).join('');
+  const levelOpts = LEVEL_KEYS.map(function (k) {
+    return '<option value="' + k + '"' + (k === d.level ? ' selected' : '') + '>' + LEVELS[k].short + ' ' + k + ' ' + LEVELS[k].name + '</option>';
+  }).join('');
+  const procOpts = PROCESSES.map(function (p) {
+    return '<option value="' + p.id + '"' + (p.id === d.process ? ' selected' : '') + '>' + p.id + ' ' + esc(p.name) + '</option>';
+  }).join('');
+  return modalShell('max-w-3xl', '<div class="px-5 py-4 border-b border-slate-100 flex items-start justify-between gap-3"><div><div class="text-[11px] text-slate-400">新建受控文件 · 结构化自动取号器</div><h2 class="text-base font-semibold">五段式防错编码</h2><div class="text-[12px] text-slate-500 mt-0.5 font-mono">[基地] - [层级] - [过程] - [流水 / 父子挂载号]</div></div><button type="button" data-action="close-modal" class="h-8 w-8 rounded-md hover:bg-slate-100 text-slate-500" aria-label="关闭">×</button></div>'
+    + '<div class="px-5 py-4 space-y-4" id="coderForm"><div class="rounded-xl bg-slate-950 text-white px-4 py-4"><div class="text-[10px] tracking-widest text-slate-400">LIVE NUMBER</div><div id="coderId" data-last="" class="font-mono text-3xl font-semibold tracking-wide mt-1 rounded-md px-1 inline-block">—</div><div id="coderSegs" class="mt-3 flex flex-wrap items-end gap-2 text-slate-200"></div></div>'
+    + '<div id="coderHint" class="text-[12px] rounded-md px-3 py-2 bg-sky-50 text-sky-900"></div>'
+    + '<div class="grid grid-cols-2 gap-3"><label class="text-[12px] text-slate-600">组织范围 Scope<select id="cSite" class="mt-1 w-full h-9 px-2 rounded-md ring-1 ring-slate-200 bg-white">' + siteOpts + '</select></label><label class="text-[12px] text-slate-600">层级 Level<select id="cLevel" class="mt-1 w-full h-9 px-2 rounded-md ring-1 ring-slate-200 bg-white">' + levelOpts + '</select></label><label class="text-[12px] text-slate-600 col-span-2">过程 Process<select id="cProcess" class="mt-1 w-full h-9 px-2 rounded-md ring-1 ring-slate-200 bg-white">' + procOpts + '</select></label><label class="text-[12px] text-slate-600 col-span-2">挂载父程序<select id="cParent" class="mt-1 w-full h-9 px-2 rounded-md ring-1 ring-slate-200 bg-white disabled:bg-slate-50"></select></label><label class="text-[12px] text-slate-600">流水 / 子序号<input id="cSeq" inputmode="numeric" placeholder="留空则自动取下一号" class="mt-1 w-full h-9 px-2 rounded-md ring-1 ring-slate-200" /></label><label class="text-[12px] text-slate-600">文件名称<input id="cName" class="mt-1 w-full h-9 px-2 rounded-md ring-1 ring-slate-200" /></label></div>'
+    + '<div id="coderUsed" class="text-[11px] text-slate-500"></div>'
+    + '<div class="text-[11px] text-slate-400">示例：GRP-QP-COP02-01 · GRP-TS-COP02-0101 · GRP-CK-COP02-01-03 · HZB-SIP-SP01-0058</div>'
+    + '<div class="flex justify-end gap-2"><button type="button" data-action="close-modal" class="h-9 px-3 rounded-md ring-1 ring-slate-200 text-[12px]">取消</button><button type="button" id="coderLock" data-action="lock-code" class="h-9 px-3 rounded-md bg-sky-600 text-white text-[12px] font-medium disabled:opacity-40">确认锁号</button></div></div>');
+}
+
+function nodeCard(doc) {
+  const warn = doc.impact && !doc.impactTask;
+  const cls = warn ? 'border-amber-400 bg-amber-50 warn-card' : doc.status === 'training' ? 'border-sky-300 bg-sky-50' : doc.status === 'approving' ? 'border-amber-300 bg-amber-50/70' : 'border-slate-200 bg-white';
+  return '<div class="rounded-lg border px-3 py-2 ' + cls + '"><div role="button" tabindex="0" data-action="focus-doc" data-id="' + doc.id + '" class="w-full text-left cursor-pointer"><div class="flex items-center justify-between gap-2"><span class="font-mono text-[12px] font-semibold">' + esc(doc.id) + '</span>' + statusBadge(doc) + '</div><div class="text-[12px] text-slate-700 mt-1">' + esc(doc.name) + ' · ' + esc(doc.version) + '</div></div>' + (warn ? '<div class="text-[11px] text-amber-800 mt-1">' + esc(doc.impact) + '</div><button type="button" data-action="cascade" data-id="' + doc.id + '" class="mt-2 h-7 px-2 rounded bg-amber-600 text-white text-[11px]">生成联动修订任务</button>' : '') + (doc.impactTask ? '<div class="text-[11px] text-emerald-700 mt-1">已下达 ' + esc(doc.impactTask) + '</div>' : '') + '</div>';
+}
+function lineageHtml() {
+  const pid = state.process;
+  const p = proc(pid);
+  const docs = DOCS.filter(function (d) { return d.process === pid; });
+  const qps = docs.filter(function (d) { return d.tier === 2; }).sort(sortDoc);
+  const loose = docs.filter(function (d) { return !d.parent && d.tier > 2; });
+  const down = docs.filter(function (d) { return d.tier > 2; });
+  const lag = down.filter(function (d) { return d.impact && !d.impactTask; }).length;
+  const blocks = qps.map(function (qp) {
+    const children = docs.filter(function (d) { return d.parent === qp.id; });
+    const l3 = children.filter(function (d) { return d.tier === 3; }).sort(sortDoc);
+    const l4 = children.filter(function (d) { return d.tier === 4; }).sort(sortDoc);
+    return '<div class="rounded-xl border border-slate-200 p-3"><div class="text-[10px] text-slate-400 mb-1">二阶程序</div>' + nodeCard(qp)
+      + '<div class="mt-3 ml-3 border-l border-slate-200 pl-3 space-y-3"><div><div class="text-[10px] text-slate-400 mb-1">三阶规范 / 指导 / 操作</div><div class="grid gap-2">' + (l3.length ? l3.map(nodeCard).join('') : '<div class="text-[12px] text-slate-400">无</div>') + '</div></div><div><div class="text-[10px] text-slate-400 mb-1">四阶表单 / 检查表</div><div class="grid gap-2">' + (l4.length ? l4.map(nodeCard).join('') : '<div class="text-[12px] text-slate-400">无</div>') + '</div></div></div></div>';
+  }).join('');
+  const looseHtml = loose.length ? '<div class="rounded-xl border border-dashed border-slate-300 p-3"><div class="text-[12px] font-medium">未挂载父程序的独立流水</div><div class="text-[11px] text-slate-500 mb-2">这些文件使用四位基地流水，不自动进入程序血缘。</div><div class="grid gap-2">' + loose.map(nodeCard).join('') + '</div></div>' : '';
+  return modalShell('max-w-5xl', '<div class="px-5 py-4 border-b border-slate-100 flex items-start justify-between gap-3"><div><div class="text-[11px] text-slate-400">文件父子血缘 · 影响面分析</div><h2 class="text-base font-semibold">' + p.id + ' ' + esc(p.full) + '</h2><p class="text-[12px] text-slate-500 mt-1">四级文件在编号上挂接二级程序流水，业务上承接三级规范。父程序升版后，仍引用旧准则的检查表会被标成待联动。</p></div><button type="button" data-action="close-modal" class="h-8 w-8 rounded-md hover:bg-slate-100" aria-label="关闭">×</button></div>'
+    + '<div class="px-5 py-3 grid grid-cols-4 gap-2 text-center"><div class="rounded-md bg-slate-50 py-2"><div class="text-lg font-semibold tabular-nums">' + down.length + '</div><div class="text-[11px] text-slate-500">下游文件</div></div><div class="rounded-md bg-amber-50 py-2"><div class="text-lg font-semibold tabular-nums text-amber-700">' + lag + '</div><div class="text-[11px] text-amber-700">待联动</div></div><div class="rounded-md bg-sky-50 py-2"><div class="text-lg font-semibold tabular-nums text-sky-700">' + down.filter(function (d) { return d.status === 'training'; }).length + '</div><div class="text-[11px] text-sky-700">培训中</div></div><div class="rounded-md bg-rose-50 py-2"><div class="text-lg font-semibold tabular-nums text-rose-700">' + down.filter(function (d) { return d.linked8d; }).length + '</div><div class="text-[11px] text-rose-700">关联 8D</div></div></div>'
+    + (lag ? '<div class="mx-5 mb-3 rounded-md bg-amber-50 text-amber-900 text-[12px] px-3 py-2">父程序升版已经产生影响面。在联动修订完成前，关联的 8D 不允许关闭。</div>' : '')
+    + '<div class="px-5 pb-5 space-y-3 max-h-[62vh] overflow-y-auto"><div role="button" tabindex="0" data-action="focus-doc" data-id="GRP-QM-ALL00-01" class="w-full text-left rounded-lg border border-indigo-200 bg-indigo-50/50 px-3 py-2 cursor-pointer"><div class="text-[10px] text-indigo-600">覆盖性一阶</div><div class="font-mono text-[12px] font-semibold">GRP-QM-ALL00-01</div><div class="text-[12px] text-slate-600">质量手册不随单一过程升版，审核时作为过程相互作用的总图。</div></div>' + blocks + looseHtml + '</div>');
+}
+function diffModel(doc) {
+  if (DIFFS[doc.id]) return DIFFS[doc.id];
+  const from = doc.prev || (doc.status === 'approving' ? '空模板' : '上一版');
+  return {
+    from: from, to: doc.version,
+    lines: [
+      { t: 'same', text: '1 目的：规范《' + doc.name + '》的执行与记录，覆盖 IATF 16949 条款 ' + doc.clause + '。' },
+      { t: 'same', text: '3 职责：过程 Owner ' + doc.owner + ' 对输出负责，体系工程师负责编号、发放与复审。' },
+      { t: 'del', text: '4.2 现场引用本文件时，允许使用已发放的历史纸质版本。' },
+      { t: 'add', text: '4.2 现场只允许引用 ' + doc.id + ' ' + doc.version + '。未盖受控章的纸质复印视为非受控。' },
+      { t: 'add', text: '4.3 上级程序升版后 10 个工作日内，确认本文件是否联动修订。' }
+    ]
+  };
+}
+function diffHtml(id) {
+  const doc = getDoc(id);
+  const model = diffModel(doc);
+  const lines = model.lines.map(function (line) {
+    const cls = line.t === 'del' ? 'bg-rose-50 text-rose-800' : line.t === 'add' ? 'bg-emerald-50 text-emerald-800' : 'text-slate-600';
+    const tag = line.t === 'del' ? '删除' : line.t === 'add' ? '新增' : '原文';
+    return '<div class="px-3 py-1.5 text-[12px] leading-5 ' + cls + '"><span class="inline-block w-8 text-[10px] font-medium">' + tag + '</span>' + esc(line.text) + '</div>';
+  }).join('');
+  const banner = doc.impact ? '<div class="mx-5 mt-3 rounded-md bg-amber-50 text-[12px] text-amber-900 px-3 py-2">当前对比的是已发布版本 ' + esc(model.from) + ' → ' + esc(model.to) + '。相对父程序最新版，本文件仍有未吸收的准则，因此标记为待联动，而不是已经完成升版。</div>' : '';
+  return modalShell('max-w-3xl', '<div class="px-5 py-4 border-b border-slate-100 flex items-start justify-between"><div><div class="text-[11px] text-slate-400">智能版本差异</div><h2 class="text-base font-semibold font-mono">' + esc(doc.id) + '</h2><div class="text-[12px] text-slate-500">' + esc(model.from) + ' → ' + esc(model.to) + ' · ' + esc(doc.name) + '</div></div><button type="button" data-action="close-modal" class="h-8 w-8 rounded-md hover:bg-slate-100" aria-label="关闭">×</button></div>' + banner + '<div class="p-5"><div class="rounded-lg border border-slate-200 overflow-hidden divide-y divide-slate-100">' + lines + '</div><div class="mt-2 text-[11px] text-slate-400">绿色为新增，红色为删除。演示差异，不是完整红线稿。</div></div>');
+}
+function pdfHtml(id) {
+  const doc = getDoc(id);
+  const p = proc(doc.process);
+  const parent = doc.parent ? getDoc(doc.parent) : null;
+  const sections = [
+    ['1 目的', '规范' + p.full + '的职责、输入输出与记录，确保满足 IATF 16949 条款 ' + doc.clause + ' 及顾客特定要求。'],
+    ['2 范围', '适用于 HORSE POWERTRAIN ' + distText(doc) + '范围内与' + p.name + '相关的活动。基地本地化文件不得降低本文件要求。'],
+    ['3 职责', '过程 Owner：' + doc.owner + '（' + doc.dept + '）。质量体系工程师负责编号、发布、培训任务与复审提醒。'],
+    ['4 过程要求', '输入：' + p.inputs.join('、') + '。输出：' + p.outputs.join('、') + '。方法：' + p.methods.join('、') + '。'],
+    ['5 记录', '记录使用受控表单，保存期限满足顾客与法规要求（7.5.3.2.1）。作废版本收回并标识作废。'],
+    ['6 关联', (parent ? '上级文件：' + parent.id + ' ' + parent.name + '。' : '本文件为过程主干或独立文件。') + (doc.linked8d ? ' 关联问题单：' + doc.linked8d + '。' : '')]
+  ];
+  return modalShell('max-w-4xl', '<div class="px-5 py-3 border-b border-slate-100 flex items-center justify-between bg-white rounded-t-xl"><div class="text-[12px] text-slate-500">受控原件预览 · 首页 / 共 ' + doc.pages + ' 页</div><button type="button" data-action="close-modal" class="h-8 w-8 rounded-md hover:bg-slate-100" aria-label="关闭">×</button></div><div class="bg-slate-100 p-6 overflow-auto max-h-[78vh]"><article class="a4 mx-auto shadow-md px-10 py-8"><div class="wm">CONTROLLED COPY</div><div class="relative"><div class="flex items-start justify-between gap-4 border-b border-slate-200 pb-3"><div><div class="text-[11px] text-slate-500">HORSE POWERTRAIN · IATF 16949 · 受控文件</div><h3 class="text-lg font-semibold mt-1">' + esc(doc.name) + '</h3><div class="font-mono text-[12px] mt-1">' + esc(doc.id) + ' · ' + esc(doc.version) + '</div></div><div class="stamp"><div class="text-[9px] tracking-[0.14em]">CONTROLLED</div><div class="text-[13px] font-semibold leading-none">COPY</div><div class="text-[8px] tracking-widest mt-0.5">受控副本</div></div></div><div class="mt-4 grid grid-cols-2 gap-2 text-[12px] text-slate-600"><div>条款 ' + esc(doc.clause) + '</div><div>Owner ' + esc(doc.owner) + '</div><div>生效 ' + esc(doc.eff || '待批准') + '</div><div>复审 ' + esc(doc.rev || '—') + '</div></div>' + sections.map(function (sec) { return '<h4 class="relative mt-4 text-[13px] font-semibold">' + esc(sec[0]) + '</h4><p class="relative text-[12px] leading-6 text-slate-700">' + esc(sec[1]) + '</p>'; }).join('') + '<div class="relative mt-8 pt-3 border-t border-slate-200 text-[10px] text-slate-400 flex justify-between"><span>副本 ' + copyNo(doc.id) + ' · 打印人 周皓成 · ' + AS_OF_ISO + '</span><span>未盖受控章的纸质件视为非受控</span></div></div></article></div>');
+}
+function exportName() {
+  const scope = state.view === 'process' ? state.process : state.view === 'mine' ? 'Mine' : state.tier;
+  return 'IATF-' + scope + '-AuditPack-20261110.zip';
+}
+function exportHtml() {
+  const docs = visibleDocs();
+  const files = ['00_条款映射表.csv', '01_过程乌龟图.pdf', '03_培训签收记录.csv', '04_8D与不符合关联索引.csv', '05_复审日历.csv'];
+  const pdfs = docs.slice(0, 8).map(function (d) { return '02_受控文件/' + d.id + '_' + d.version + '.pdf'; });
+  const more = docs.length > 8 ? '<div class="text-[12px] text-slate-500 px-2">其余 ' + (docs.length - 8) + ' 份受控 PDF 一并打入 02_受控文件/</div>' : '';
+  const rows = files.concat(pdfs).map(function (f) { return '<div class="font-mono text-[12px] px-2 py-1 border-b border-slate-100">' + esc(f) + '</div>'; }).join('');
+  return modalShell('max-w-lg', '<div class="px-5 py-4 border-b border-slate-100 flex items-start justify-between"><div><div class="text-[11px] text-slate-400">迎审包</div><h2 id="expName" class="text-sm font-semibold font-mono">' + esc(exportName()) + '</h2><p class="text-[12px] text-slate-500 mt-1">按当前筛选打包 ' + docs.length + ' 份文件。演示不写入磁盘。</p></div><button type="button" data-action="close-modal" class="h-8 w-8 rounded-md hover:bg-slate-100" aria-label="关闭">×</button></div><div class="px-5 py-3 max-h-64 overflow-y-auto">' + rows + more + '</div><div class="px-5 pb-2"><div class="h-1.5 rounded bg-slate-100"><div id="expBar" class="h-1.5 rounded bg-sky-600" style="width:0%"></div></div><div id="expState" class="text-[11px] text-slate-500 mt-1">等待导出</div></div><div class="px-5 pb-4 flex justify-end"><button type="button" id="expBtn" data-action="do-export" class="h-9 px-3 rounded-md bg-sky-700 text-white text-[12px] font-medium">开始导出</button></div>');
+}
+function modalShell(width, inner) {
+  return '<div id="modalMask" class="fixed inset-0 z-[60] overflow-y-auto bg-slate-900/40 p-4 sm:p-8"><div class="mx-auto w-full ' + width + ' bg-white rounded-xl shadow-xl my-4">' + inner + '</div></div>';
+}
+function openModal(type, id) { state.modal = { type: type, id: id || null }; paintModal(); }
+function formatFindings(doc) {
+  const items = [];
+  function add(name, rule, level, note) { items.push({ name: name, rule: rule, level: level, note: note }); }
+  add('受控编号', '五段式：基地 - 层级 - 过程 - 流水或父子挂载号', 'pass', doc.id + ' 与取号规则一致');
+  add('版本号', '封面与页眉使用 Vx.y', /^V\d+\.\d+$/.test(doc.version) ? 'pass' : 'warn', '当前版本 ' + doc.version);
+  add('页眉受控章', '每页页眉为 CONTROLLED COPY / 受控副本', 'pass', '印章与页眉文案一致');
+  add('页脚声明', '页脚含副本号，并声明未盖章纸质件为非受控', 'pass', copyNo(doc.id));
+  add('条款标注', '封面写明对应 IATF 16949 条款', doc.clause ? 'pass' : 'warn', doc.clause ? '条款 ' + doc.clause : '未标注条款');
+  add('章节骨架', '正文按 1 目的、2 范围、3 职责、4 过程要求、5 相关文件、6 记录 编排', 'pass', '模板章节齐全，标题层级未跳号');
+  add('会签栏', '起草、会签、体系批准、总监批准四栏有签名和日期', doc.status === 'approving' ? 'warn' : 'pass', doc.status === 'approving' ? '会签未完成，批准栏为空' : '审批栏与当前状态一致');
+  add('修订履历', '文末履历含版本、日期、更改要点、批准人', (doc.prev || doc.version === 'V1.0' || doc.version === 'V0.1') ? 'pass' : 'warn', doc.prev ? '上一版 ' + doc.prev + ' 已列入履历' : '首版或起草稿，履历仅有当前行');
+  if (doc.impact && !doc.impactTask) add('父子版本引用', '正文引用的上级文件版本必须等于现行父程序', 'warn', doc.impact);
+  else add('父子版本引用', '正文引用的上级文件版本必须等于现行父程序', 'pass', doc.parent ? '与 ' + doc.parent + ' 现行版本一致' : '无上级引用');
+  if (doc.status === 'training') add('发放签收栏', '发布页列出岗位、应签人数和完成日期', 'warn', '培训窗口未结束，签收栏未满');
+  return items;
+}
+function aireviewHtml(id) {
+  const doc = getDoc(id);
+  if (!doc) return '';
+  const phase = state.modal && state.modal.phase === 'done' ? 'done' : 'scan';
+  const head = '<div class="px-5 py-4 border-b border-slate-100 flex items-start justify-between gap-3"><div><div class="text-[11px] text-indigo-600">AI 格式预审 · 演示</div><h2 class="text-base font-semibold">文件格式预审</h2><div class="text-[12px] text-slate-500 mt-0.5 font-mono">' + esc(doc.id) + ' · ' + esc(doc.name) + '</div></div><button type="button" data-action="close-modal" class="h-8 w-8 rounded-md hover:bg-slate-100 text-slate-500" aria-label="关闭">×</button></div>';
+  if (phase === 'scan') {
+    return modalShell('max-w-2xl', head + '<div class="px-5 py-8"><div class="text-sm font-semibold">正在按受控模板预审格式</div><div class="text-[12px] text-slate-500 mt-1">核对编号、页眉页脚、章节骨架、会签栏、修订履历和父子版本引用。不替代人工批准。</div><div class="mt-4 h-1.5 rounded bg-slate-100 overflow-hidden"><div class="h-1.5 w-2/3 bg-indigo-500 rounded animate-pulse"></div></div></div>');
+  }
+  const items = formatFindings(doc);
+  const pass = items.filter(function (it) { return it.level === 'pass'; }).length;
+  const score = Math.round(pass * 100 / items.length);
+  const rows = items.map(function (it) {
+    const ok = it.level === 'pass';
+    return '<div class="grid grid-cols-[88px_1fr] gap-3 py-2.5 border-b border-slate-100"><div><span class="inline-flex h-6 items-center rounded-full px-2 text-[11px] font-medium ' + (ok ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-50 text-amber-800') + '">' + (ok ? '通过' : '提示') + '</span></div><div><div class="text-[13px] font-medium">' + esc(it.name) + '</div><div class="text-[11px] text-slate-500">' + esc(it.rule) + '</div><div class="text-[12px] text-slate-700 mt-0.5">' + esc(it.note) + '</div></div></div>';
+  }).join('');
+  return modalShell('max-w-2xl', head + '<div class="px-5 py-4"><div class="flex items-end justify-between gap-3 rounded-lg bg-slate-50 px-3 py-3"><div><div class="text-[11px] text-slate-500">格式符合度</div><div class="text-3xl font-semibold tabular-nums">' + score + '<span class="text-base text-slate-400">%</span></div></div><div class="text-[12px] text-slate-600 text-right">' + pass + ' / ' + items.length + ' 项通过<br>提示项不阻断阅读，升版前需补齐格式</div></div><div class="mt-2">' + rows + '</div><div class="mt-3 text-[11px] text-slate-400">本结果为格式预审演示，依据内部受控模板规则生成，不判断技术内容是否正确。</div></div>');
+}
+function openAiReview(id) {
+  if (reviewTimer) { clearTimeout(reviewTimer); reviewTimer = null; }
+  state.modal = { type: 'aireview', id: id, phase: 'scan' };
+  paintModal();
+  reviewTimer = setTimeout(function () {
+    reviewTimer = null;
+    if (!state.modal || state.modal.type !== 'aireview' || state.modal.id !== id) return;
+    state.modal.phase = 'done';
+    paintModal();
+  }, 880);
+}
+function closeModal() {
+  if (exportTimer) { clearInterval(exportTimer); exportTimer = null; }
+  if (reviewTimer) { clearTimeout(reviewTimer); reviewTimer = null; }
+  state.modal = null;
+  const root = document.getElementById('modalRoot');
+  if (root) root.innerHTML = '';
+}
+function paintModal() {
+  const root = document.getElementById('modalRoot');
+  if (!state.modal) { root.innerHTML = ''; return; }
+  if (state.modal.type === 'coder') root.innerHTML = coderHtml();
+  else if (state.modal.type === 'lineage') root.innerHTML = lineageHtml();
+  else if (state.modal.type === 'diff') root.innerHTML = diffHtml(state.modal.id);
+  else if (state.modal.type === 'pdf') root.innerHTML = pdfHtml(state.modal.id);
+  else if (state.modal.type === 'export') root.innerHTML = exportHtml();
+  else if (state.modal.type === 'aireview') root.innerHTML = aireviewHtml(state.modal.id);
+  if (state.modal && state.modal.type === 'coder') {
+    coderParentSnapshot = '\0';
+    onCoderInput();
+  }
+  icons();
+}
+function runExport() {
+  if (exportTimer) return;
+  const bar = document.getElementById('expBar');
+  const label = document.getElementById('expState');
+  let p = 0;
+  exportTimer = setInterval(function () {
+    p += 10;
+    if (p > 100) p = 100;
+    if (bar) bar.style.width = p + '%';
+    if (label) label.textContent = p < 100 ? ('正在打包受控原件… ' + p + '%') : '卷宗已生成（演示，未写入磁盘）';
+    if (p === 100) {
+      clearInterval(exportTimer);
+      exportTimer = null;
+      const btn = document.getElementById('expBtn');
+      if (btn) btn.disabled = true;
+      const nameEl = document.getElementById('expName');
+      toast('审计卷宗已生成（演示）：' + (nameEl ? nameEl.textContent : exportName()));
+    }
+  }, 90);
+}
+function startDcr(id) {
+  const doc = getDoc(id);
+  if (!doc) return;
+  if (!doc.dcr) {
+    doc.dcr = 'DCR-2026-' + (1142 + DOCS.filter(function (d) { return d.dcr; }).length);
+    toast('已创建设计变更请求 ' + doc.dcr + '，关联 ' + doc.id + '，升版路径 ' + doc.version + ' → 下一版');
+  } else toast(doc.dcr + ' 已在起草，升版路径 ' + doc.version + ' → 下一版');
+  render();
+}
+function printDoc(id) {
+  const doc = getDoc(id);
+  toast('已送入受控打印队列 · ' + doc.id + ' · ' + copyNo(doc.id) + ' · 打印人 周皓成。未盖受控章的纸质件视为非受控。');
+  openModal('pdf', id);
+}
+function cascade(id) {
+  const doc = getDoc(id);
+  if (!doc) return;
+  if (doc.impactTask) { toast('联动修订任务已存在：' + doc.impactTask); return; }
+  doc.impactTask = 'REV-LINK-2026-017';
+  toast('已生成联动修订任务 ' + doc.impactTask + '，责任人 ' + doc.owner);
+  closeModal();
+  render();
+}
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.remove('hidden');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function () { t.classList.add('hidden'); }, 3400);
+}
+function icons() { if (window.lucide && window.lucide.createIcons) window.lucide.createIcons(); }
+function layoutNav() {
+  const open = state.navOpen !== false;
+  const side = document.getElementById('appSide');
+  const body = document.getElementById('sideBody');
+  const btn = document.getElementById('sideToggle');
+  const shade = document.getElementById('shade');
+  if (!side || !btn) return;
+  side.className = 'shrink-0 bg-white flex flex-col min-h-0 overflow-hidden ' + (open ? 'w-[272px] border-r border-slate-200' : 'w-0 border-0');
+  if (body) body.className = (open ? 'flex' : 'hidden') + ' flex-col flex-1 min-h-0';
+  btn.className = 'absolute top-1/2 -translate-y-1/2 z-50 h-11 w-3.5 rounded-r-md border border-l-0 border-slate-200 bg-white text-[13px] leading-none text-slate-400 shadow-sm hover:text-slate-800 hover:bg-slate-50 ' + (open ? 'left-[272px]' : 'left-0');
+  btn.textContent = open ? '‹' : '›';
+  btn.setAttribute('aria-label', open ? '收起侧栏' : '展开侧栏');
+  if (shade) {
+    shade.classList.remove('left-[272px]', 'left-0', 'left-10');
+    shade.classList.add(open ? 'left-[272px]' : 'left-0');
+  }
+}
+function render() { renderSidebar(); renderMain(); renderDrawer(); renderAgent(); layoutNav(); icons(); }
+
+function agentSeed() {
+  if (state.agentChat.length) return;
+  state.agentChat.push({ role: 'ai', text: '我是质量中心体系问答智能体。可以直接问过程、条款、工厂文件或客诉，例如：3 挡异响卡在哪一份受控文件。' });
+}
+function paintAgentLog() {
+  const log = document.getElementById('agentLog');
+  if (!log) return;
+  log.innerHTML = state.agentChat.map(function (m) {
+    const mine = m.role === 'user';
+    return '<div class="flex ' + (mine ? 'justify-end' : 'justify-start') + '"><div class="max-w-[92%] rounded-lg px-2.5 py-1.5 text-[12px] leading-5 whitespace-pre-wrap ' + (mine ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-800') + '">' + esc(m.text) + '</div></div>';
+  }).join('');
+  log.scrollTop = log.scrollHeight;
+}
+function matchOrg(raw) {
+  const names = [
+    { id: 'HZB', keys: ['杭州湾'] },
+    { id: 'YW', keys: ['义乌'] },
+    { id: 'BJ', keys: ['宝鸡'] },
+    { id: 'CQ', keys: ['重庆'] },
+    { id: 'WH', keys: ['芜湖'] },
+    { id: 'GRP', keys: ['质量中心'] }
+  ];
+  for (let i = 0; i < names.length; i++) {
+    if (names[i].keys.some(function (k) { return raw.indexOf(k) >= 0; })) return orgOf(names[i].id);
+  }
+  return null;
+}
+function agentAnswer(q) {
+  const raw = String(q);
+  const s = raw.toLowerCase();
+  const code = raw.toUpperCase().match(/COP\d{2}|SP\d{2}|MP\d{2}/);
+  if (s.indexOf('异响') >= 0 || s.indexOf('8d') >= 0) {
+    const ids = ['GRP-WI-COP02-0102', 'GRP-CK-COP02-01-03', 'GRP-WI-COP06-0105', 'GRP-CK-MP05-02-02'];
+    return '客诉 ' + EIGHTD.id + '「' + EIGHTD.title + '」当前停在 D7 制度反哺，D8 被锁定。\n' + ids.map(function (id) {
+      const d = getDoc(id);
+      return d.id + ' ' + d.name + ' · ' + d.version + ' · ' + STATUS[d.status].label;
+    }).join('\n') + '\nGate3 检查表仍引用父程序旧版，培训签收未满，不能关闭。';
+  }
+  if (code) {
+    const p = proc(code[0]);
+    if (p && p.id !== 'ALL00') {
+      const docs = DOCS.filter(function (d) { return d.process === p.id; });
+      const eff = docs.filter(function (d) { return d.status === 'effective'; }).length;
+      const qps = docs.filter(function (d) { return d.level === 'QP'; });
+      return p.id + ' ' + p.full + '\nOwner ' + p.owner + ' · ' + p.dept + '\n指标 ' + p.kpiName + ' ' + p.kpiValue + '\n受控 ' + docs.length + ' 份，现行 ' + eff + ' 份。\n程序：\n' + qps.map(function (d) { return d.id + ' ' + d.name + ' ' + d.version; }).join('\n');
+    }
+  }
+  const org = matchOrg(raw);
+  if (org) {
+    const docs = DOCS.filter(function (d) { return d.site === org.id; });
+    return org.name + '（编号前缀 ' + org.code + '）当前 ' + docs.length + ' 份受控文件。\n' + docs.slice(0, 6).map(function (d) {
+      return d.id + ' ' + d.name + ' · ' + STATUS[d.status].label;
+    }).join('\n') + (docs.length > 6 ? '\n其余 ' + (docs.length - 6) + ' 份可在左侧组织范围里切换查看。' : '');
+  }
+  if (s.indexOf('7.5') >= 0 || raw.indexOf('成文') >= 0) {
+    const docs = DOCS.filter(function (d) { return d.process === 'SP09'; });
+    return '文件与记录由质量中心归口，Owner 周皓成。\n' + docs.map(function (d) { return d.id + ' ' + d.name + ' ' + d.version; }).join('\n');
+  }
+  const found = runSearch(raw);
+  if (found.docs.length) {
+    return '按「' + raw + '」命中 ' + found.docs.length + ' 份受控文件：\n' + found.docs.slice(0, 6).map(function (d) {
+      return d.id + ' ' + d.name + ' · 条款 ' + d.clause + ' · ' + STATUS[d.status].label;
+    }).join('\n');
+  }
+  return '没有直接命中。可以问 COP02、条款 8.3 或 7.5、杭州湾工厂、宝鸡工厂，或故障现象「异响」。';
+}
+function agentAsk(text) {
+  text = String(text || '').trim().slice(0, 200);
+  if (!text) return;
+  agentSeed();
+  state.agentOpen = true;
+  const mounted = !!document.getElementById('agentLog');
+  state.agentChat.push({ role: 'user', text: text });
+  if (!mounted) render();
+  else paintAgentLog();
+  const hold = document.getElementById('agentHold');
+  if (hold) hold.classList.remove('hidden');
+  const input = document.getElementById('agentInput');
+  if (input) { input.value = ''; input.focus(); }
+  setTimeout(function () {
+    state.agentChat.push({ role: 'ai', text: agentAnswer(text) });
+    if (!document.getElementById('agentLog')) render();
+    else paintAgentLog();
+    const hold2 = document.getElementById('agentHold');
+    if (hold2) hold2.classList.add('hidden');
+  }, 640);
+}
+function renderAgent() {
+  const dock = document.getElementById('agentDock');
+  if (!dock) return;
+  dock.className = 'fixed bottom-4 z-[45] ' + (state.agentOpen ? 'w-[380px] max-w-[calc(100vw-24px)] ' : '') + (state.drawerId ? 'right-[456px]' : 'right-4');
+  if (!state.agentOpen) {
+    dock.innerHTML = '<button type="button" data-action="open-agent" class="h-11 px-4 rounded-full bg-slate-900 text-white text-[13px] font-medium shadow-lg">体系问答</button>';
+    return;
+  }
+  agentSeed();
+  const chips = ['3挡异响的 8D 卡在哪', 'COP02 有哪些程序', '杭州湾工厂有哪些文件', '7.5 成文信息谁归口'];
+  dock.innerHTML = '<div class="rounded-xl bg-white shadow-2xl ring-1 ring-slate-200 overflow-hidden"><div class="h-11 px-3 flex items-center justify-between border-b border-slate-100"><div><div class="text-[13px] font-semibold">体系问答智能体</div><div class="text-[10px] text-slate-400">挂在主页 · 检索全部受控文件</div></div><button type="button" data-action="close-agent" class="h-7 w-7 rounded-md hover:bg-slate-100 text-slate-500" aria-label="收起">×</button></div><div id="agentLog" class="h-64 overflow-y-auto px-3 py-2 space-y-2">' + state.agentChat.map(function (m) {
+    const mine = m.role === 'user';
+    return '<div class="flex ' + (mine ? 'justify-end' : 'justify-start') + '"><div class="max-w-[92%] rounded-lg px-2.5 py-1.5 text-[12px] leading-5 whitespace-pre-wrap ' + (mine ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-800') + '">' + esc(m.text) + '</div></div>';
+  }).join('') + '</div><div id="agentHold" class="hidden px-3 pb-1 text-[11px] text-slate-400">正在检索受控库…</div><div class="px-3 pb-2 flex flex-wrap gap-1">' + chips.map(function (q) { return '<button type="button" data-action="agent-chip" data-q="' + esc(q) + '" class="h-6 px-2 rounded-full bg-slate-100 text-[11px] text-slate-600">' + esc(q) + '</button>'; }).join('') + '</div><form id="agentForm" class="flex gap-1 px-3 pb-3"><input id="agentInput" autocomplete="off" placeholder="问过程、条款、工厂或客诉" class="flex-1 h-8 px-2 rounded-md ring-1 ring-slate-200 text-[12px] focus:outline-none focus:ring-2 focus:ring-sky-500" /><button type="submit" class="h-8 px-3 rounded-md bg-slate-900 text-white text-[12px]">发送</button></form></div>';
+  const log = document.getElementById('agentLog');
+  if (log) log.scrollTop = log.scrollHeight;
+}
+
+function handleAction(el) {
+  const action = el.getAttribute('data-action');
+  const id = el.getAttribute('data-id');
+  if (action === 'pick-view') { state.view = id; render(); }
+  else if (action === 'pick-mine') { state.view = 'mine'; state.mine = id; state.tab = 'list'; render(); }
+  else if (action === 'toggle-side') { state.navOpen = !state.navOpen; render(); }
+  else if (action === 'pick-process') { state.view = 'process'; state.process = id; state.tab = 'list'; render(); }
+  else if (action === 'pick-tier') { state.view = 'pyramid'; state.tier = id; state.tab = 'list'; render(); }
+  else if (action === 'pick-site') { state.site = id; render(); }
+  else if (action === 'pick-tab') { state.tab = id; render(); }
+  else if (action === 'pick-status') { state.status = id; render(); }
+  else if (action === 'open-doc') { state.drawerId = id; render(); }
+  else if (action === 'close-drawer') { state.drawerId = null; render(); }
+  else if (action === 'focus-doc') focusDoc(id);
+  else if (action === 'fill-search') fillSearch(el.getAttribute('data-q'));
+  else if (action === 'open-coder') openModal('coder');
+  else if (action === 'open-lineage') openModal('lineage');
+  else if (action === 'open-diff') openModal('diff', id);
+  else if (action === 'open-pdf') openModal('pdf', id);
+  else if (action === 'open-aireview') openAiReview(id);
+  else if (action === 'open-export') openModal('export');
+  else if (action === 'close-modal') closeModal();
+  else if (action === 'lock-code') lockNumber();
+  else if (action === 'do-export') runExport();
+  else if (action === 'start-dcr') startDcr(id);
+  else if (action === 'print-doc') printDoc(id);
+  else if (action === 'cascade') cascade(id);
+  else if (action === 'ai-chip') ask(el.getAttribute('data-q'));
+  else if (action === 'open-agent') { state.agentOpen = true; render(); const box = document.getElementById('agentInput'); if (box) box.focus(); }
+  else if (action === 'close-agent') { state.agentOpen = false; render(); }
+  else if (action === 'agent-chip') agentAsk(el.getAttribute('data-q'));
+}
+
+function boot() {
+  if (booted) return;
+  booted = true;
+  const errors = validateData();
+  if (errors.length) {
+    console.error(errors);
+    window.alert('原型数据校验失败：\n' + errors.join('\n'));
+  }
+  render();
+  document.getElementById('q').addEventListener('input', onSearch);
+  document.getElementById('q').addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    const q = e.target.value.trim();
+    onSearch();
+    if (q.length < 2) { toast('请至少输入 2 个字符，例如 8.3、7.5 或异响'); return; }
+    toast('检索到 ' + runSearch(q).docs.length + ' 份受控文件');
+  });
+  document.addEventListener('click', function (e) {
+    if (e.target && e.target.id === 'modalMask') { closeModal(); return; }
+    const el = e.target.closest ? e.target.closest('[data-action]') : null;
+    if (el) handleAction(el);
+    const box = document.getElementById('searchBox');
+    if (box && !box.contains(e.target)) {
+      const pop = document.getElementById('searchPop');
+      if (pop) pop.classList.add('hidden');
+    }
+  });
+  document.addEventListener('input', function (e) {
+    if (e.target && e.target.closest && e.target.closest('#coderForm')) onCoderInput();
+  });
+  document.addEventListener('change', function (e) {
+    if (e.target && e.target.id === 'sitePick') { state.site = e.target.value; render(); return; }
+    if (e.target && e.target.closest && e.target.closest('#coderForm')) onCoderInput();
+  });
+  document.addEventListener('submit', function (e) {
+    if (e.target && e.target.id === 'aiForm') { e.preventDefault(); ask(document.getElementById('aiInput').value); }
+    if (e.target && e.target.id === 'agentForm') { e.preventDefault(); agentAsk(document.getElementById('agentInput').value); }
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape') return;
+    const pop = document.getElementById('searchPop');
+    if (pop && !pop.classList.contains('hidden')) { pop.classList.add('hidden'); return; }
+    if (state.modal) { closeModal(); return; }
+    if (state.drawerId) { state.drawerId = null; render(); return; }
+    if (state.agentOpen) { state.agentOpen = false; render(); }
+  });
+}
+if (typeof document !== 'undefined') {
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+}
+  </script>
+</body>
+</html>
