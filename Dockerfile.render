@@ -1,30 +1,33 @@
-# 单容器全栈生产/体验镜像（适用于 Render $0 免费体验站、Railway、Fly.io 等 PaaS 一键部署）
-# 同时打包前端静态资源与 NestJS 后端，单端口托管 SPA + /api，支持中文字体 PDF 受控印章烧录
+# 单容器全栈体验/部署镜像（适用于 Render $0 免费体验站、Railway、Fly.io 等 PaaS 一键部署）
+# 使用 Debian glibc (node:22-slim) + 固定 pnpm@9，彻底避免 pnpm v10/11 approve-builds 阻断与 Alpine musl 原生依赖兼容问题
 
-FROM node:22-alpine AS frontend-builder
+FROM node:22-slim AS frontend-builder
 WORKDIR /app/frontend
-RUN corepack enable && corepack prepare pnpm@latest --activate
+RUN npm install -g pnpm@9.15.9
 COPY frontend/package.json frontend/pnpm-lock.yaml* ./
-RUN pnpm install --frozen-lockfile || pnpm install
+RUN pnpm install --no-frozen-lockfile
 COPY frontend/ ./
 ENV NODE_OPTIONS=--max-old-space-size=1536
 RUN pnpm build
 
-FROM node:22-alpine AS backend-builder
+FROM node:22-slim AS backend-builder
 WORKDIR /app/backend
-RUN corepack enable && corepack prepare pnpm@latest --activate
+RUN npm install -g pnpm@9.15.9
 COPY backend/package.json backend/pnpm-lock.yaml* ./
-RUN pnpm install --frozen-lockfile || pnpm install
+RUN pnpm install --no-frozen-lockfile
 COPY backend/ ./
 RUN pnpm build
 
-FROM node:22-alpine AS runner
+FROM node:22-slim AS runner
 WORKDIR /app/backend
 # 安装开源中文字体（支撑服务端动态 PDF 中文受控印章与水印烧录）
-RUN apk add --no-cache font-noto-cjk && corepack enable && corepack prepare pnpm@latest --activate
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends fonts-noto-cjk ca-certificates wget \
+  && rm -rf /var/lib/apt/lists/* \
+  && npm install -g pnpm@9.15.9
 
 COPY backend/package.json backend/pnpm-lock.yaml* ./
-RUN pnpm install --prod --frozen-lockfile || pnpm install --prod
+RUN pnpm install --prod --no-frozen-lockfile
 
 COPY --from=backend-builder /app/backend/dist ./dist
 COPY --from=frontend-builder /app/frontend/dist /app/frontend/dist
