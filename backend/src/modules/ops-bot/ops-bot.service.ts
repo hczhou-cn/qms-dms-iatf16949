@@ -17,6 +17,7 @@ import {
 } from '../../entities';
 import { AuditAction, ROLE_LABELS, RoleCode } from '../../common/enums';
 import { AuthUser } from '../../common/decorators';
+import { callCloudLlmChat, extractJsonObject } from '../../common/utils/cloud-llm.util';
 import { UsersService } from '../users/users.service';
 import { MasterDataService } from '../master-data/master-data.service';
 import { SettingsService } from '../settings/settings.service';
@@ -95,40 +96,29 @@ export class OpsBotService {
     const systemPrompt = buildOpsPlannerSystemPrompt(context);
 
     if (cnApiUrl && cnApiKey) {
-      try {
-        const res = await fetch(`${cnApiUrl.replace(/\/$/, '')}/chat/completions`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${cnApiKey}`,
-          },
-          body: JSON.stringify({
-            model: cnModel,
-            temperature: 0.1,
-            response_format: { type: 'json_object' },
-            messages: [
-              { role: 'system', content: systemPrompt },
-              { role: 'user', content: prompt },
-            ],
-          }),
-          signal: AbortSignal.timeout(25000),
-        });
-        if (res.ok) {
-          const data: any = await res.json();
-          const content = data?.choices?.[0]?.message?.content || '{}';
-          const parsed = JSON.parse(content);
-          if (parsed?.toolName && parsed.toolName !== 'UNKNOWN') {
-            return {
-              toolName: parsed.toolName as OpsToolName,
-              args: parsed.args || {},
-              explanation: parsed.explanation || localPlan.explanation,
-              routingChannel: 'CN_LLM_API',
-              modelVersion: cnModel,
-            };
-          }
+      const llmRes = await callCloudLlmChat({
+        apiBaseUrl: cnApiUrl,
+        apiKey: cnApiKey,
+        model: cnModel,
+        systemPrompt,
+        userPrompt: prompt,
+        temperature: 0.1,
+        jsonMode: true,
+        timeoutMs: 25000,
+      });
+      if (llmRes.ok) {
+        const parsed = extractJsonObject(llmRes.text);
+        if (parsed?.toolName && parsed.toolName !== 'UNKNOWN') {
+          return {
+            toolName: parsed.toolName as OpsToolName,
+            args: parsed.args || {},
+            explanation: parsed.explanation || localPlan.explanation,
+            routingChannel: 'CN_LLM_API',
+            modelVersion: cnModel,
+          };
         }
-      } catch (err: any) {
-        this.logger.warn(`OpsBot CN_LLM_API planning fallback: ${err?.message}`);
+      } else {
+        this.logger.warn(`OpsBot Cloud LLM (${llmRes.protocol}) planning fallback: ${llmRes.errorDetail}`);
       }
     }
 

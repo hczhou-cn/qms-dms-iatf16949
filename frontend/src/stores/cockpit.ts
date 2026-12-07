@@ -20,6 +20,8 @@ export const useCockpitStore = defineStore('cockpit', {
     loading: false,
     archMeta: null as any,
     stampConfig: null as any,
+    approvalWorkflowMode: 'EXTERNAL_OA' as 'EXTERNAL_OA' | 'INTERNAL_QMS',
+    defaultApprovalSystem: 'WECOM_APPROVAL',
     files: [] as any[],
     approvals: [] as any[],
     trainings: [] as any[],
@@ -30,9 +32,18 @@ export const useCockpitStore = defineStore('cockpit', {
       if (pub?.stampConfig) {
         this.stampConfig = pub.stampConfig;
       }
+      if (pub?.approvalWorkflowMode) {
+        this.approvalWorkflowMode = pub.approvalWorkflowMode;
+      }
+      if (pub?.defaultApprovalSystem) {
+        this.defaultApprovalSystem = pub.defaultApprovalSystem;
+      }
     },
     setStampConfig(cfg: any) {
       this.stampConfig = cfg;
+    },
+    setApprovalWorkflowMode(mode: 'EXTERNAL_OA' | 'INTERNAL_QMS') {
+      this.approvalWorkflowMode = mode;
     },
     async refreshAll() {
       this.loading = true;
@@ -45,11 +56,17 @@ export const useCockpitStore = defineStore('cockpit', {
           api.get('/settings/public').catch(() => null),
         ]);
         this.archMeta = meta;
-        this.files = (files as any[]) || [];
-        this.trainings = (trainings as any[]) || [];
-        this.approvals = (approvals as any[]) || [];
+        this.files = (files as unknown as any[]) || [];
+        this.trainings = (trainings as unknown as any[]) || [];
+        this.approvals = (approvals as unknown as any[]) || [];
         if ((pub as any)?.stampConfig) {
           this.stampConfig = (pub as any).stampConfig;
+        }
+        if ((pub as any)?.approvalWorkflowMode) {
+          this.approvalWorkflowMode = (pub as any).approvalWorkflowMode;
+        }
+        if ((pub as any)?.defaultApprovalSystem) {
+          this.defaultApprovalSystem = (pub as any).defaultApprovalSystem;
         }
       } finally {
         this.loading = false;

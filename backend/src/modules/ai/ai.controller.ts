@@ -136,8 +136,18 @@ export class AiController {
 
   @Post('test-connection')
   @Roles(RoleCode.ADMIN)
-  testConnection(@CurrentUser() user: AuthUser) {
-    return this.aiService.testConnection(user);
+  testConnection(
+    @Body()
+    body: {
+      apiBaseUrl?: string;
+      apiKey?: string;
+      model?: string;
+      ollamaUrl?: string;
+      ollamaModel?: string;
+    },
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.aiService.testConnection(user, body);
   }
 
   @Post('diff-impact')

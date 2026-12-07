@@ -37,18 +37,56 @@ api.interceptors.response.use(
 
 export async function downloadBlob(url: string, fallbackFileName: string) {
   const token = localStorage.getItem('qms_token');
-  const res = await axios.get(`/api${url}`, {
-    responseType: 'blob',
-    headers: token ? { Authorization: `Bearer ${token}` } : {},
-  });
-  const blobUrl = URL.createObjectURL(res.data);
-  const a = document.createElement('a');
-  a.href = blobUrl;
-  a.download = fallbackFileName;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  URL.revokeObjectURL(blobUrl);
+  try {
+    const res = await axios.get(`/api${url}`, {
+      responseType: 'blob',
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+    const contentType = String(res.headers?.['content-type'] || '');
+    if (contentType.includes('application/json')) {
+      const text = await (res.data as Blob).text().catch(() => '');
+      try {
+        const parsed = JSON.parse(text);
+        ElMessage.error(parsed?.message || '文件下载失败');
+      } catch {
+        ElMessage.error('文件下载失败');
+      }
+      return;
+    }
+    const blobUrl = URL.createObjectURL(res.data);
+    const a = document.createElement('a');
+    a.href = blobUrl;
+    a.download = fallbackFileName;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(blobUrl);
+  } catch (err: any) {
+    const status = err?.response?.status;
+    if (status === 401) {
+      localStorage.removeItem('qms_token');
+      localStorage.removeItem('qms_user');
+      ElMessage.warning('登录态已失效，请重新登录');
+      if (window.location.pathname !== '/login') {
+        window.location.href = '/login';
+      }
+      return;
+    }
+    let msg = err?.message || '文件下载失败';
+    if (err?.response?.data instanceof Blob) {
+      try {
+        const text = await err.response.data.text();
+        const parsed = JSON.parse(text);
+        if (parsed?.message) {
+          msg = Array.isArray(parsed.message) ? parsed.message.join('；') : parsed.message;
+        }
+      } catch {
+        // keep fallback message
+      }
+    }
+    ElMessage.error(msg);
+    throw err;
+  }
 }
 
 export const CATEGORY_LABELS: Record<string, string> = {

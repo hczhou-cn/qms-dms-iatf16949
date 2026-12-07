@@ -124,7 +124,17 @@ const DEFAULT_SETTINGS: Partial<SystemSetting>[] = [
     isReadOnly: true,
   },
 
-  // 3. 企微与外部审批流参数
+  // 3. 企微与审批流模式参数
+  {
+    key: 'approval_workflow_mode',
+    category: 'INTEGRATION',
+    label: '审批流运行模式（系统内置 / 企业 OA 打通）',
+    value: 'EXTERNAL_OA',
+    valueType: 'select',
+    options: ['EXTERNAL_OA', 'INTERNAL_QMS'],
+    description: '控制受控文件审批通道：EXTERNAL_OA=推送至企业 OA/企微审批并同步回调；INTERNAL_QMS=启用 QMS-DMS 系统内置 7 步站内审批流。两种模式状态与结果均实时同步至「审批状态查询」台账',
+    isReadOnly: false,
+  },
   {
     key: 'wecom_corp_id',
     category: 'INTEGRATION',
@@ -199,32 +209,32 @@ const DEFAULT_SETTINGS: Partial<SystemSetting>[] = [
     isReadOnly: false,
   },
 
-  // 4. AI 密级隔离与模型参数
+  // 4. AI 密级隔离与模型参数（支持国内外主流大模型：Google Gemini / OpenAI / Claude / DeepSeek / 通义千问等）
   {
     key: 'cn_llm_api_base_url',
     category: 'AI',
-    label: '国内大模型 API 地址 (OpenAI兼容)',
+    label: '云端大模型 API 地址（自动适配 Gemini / OpenAI / Claude / 国产模型）',
     value: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
     valueType: 'string',
-    description: '支持通义千问 / DeepSeek / 智谱 / Kimi 等 OpenAI 兼容接口，仅用于公开/内部级普通体系文件',
+    description: '支持 Google Gemini（原生 /v1beta 或 /v1beta/openai）、OpenAI、Anthropic Claude、DeepSeek、通义千问、智谱、Kimi、OpenRouter 及中转地址；仅用于公开/内部级普通体系文件',
     isReadOnly: false,
   },
   {
     key: 'cn_llm_api_key',
     category: 'AI',
-    label: '国内大模型 API Key（密文存储）',
+    label: '云端大模型 API Key（AES-256 密文存储）',
     value: '',
     valueType: 'password',
-    description: '填写后立即生效，无需重启服务；审计追踪自动脱敏不留明文；留空则自动使用免费本地引擎',
+    description: '支持 Google AI Studio (AIza...)、OpenAI / DeepSeek / 阿里云 (sk-...) 等密钥；保存后立即生效，审计自动脱敏；留空则使用免费本地引擎',
     isReadOnly: false,
   },
   {
     key: 'cn_llm_model',
     category: 'AI',
-    label: '国内大模型名称',
+    label: '云端大模型名称',
     value: 'qwen-plus',
     valueType: 'string',
-    description: '如 qwen-plus / qwen-turbo / deepseek-chat；未配置密钥时自动降级为本地规则摘要引擎',
+    description: '如 gemini-2.5-flash / gemini-2.5-pro / gpt-4o-mini / claude-3-5-sonnet-latest / deepseek-chat / qwen-plus',
     isReadOnly: false,
   },
   {
@@ -289,6 +299,14 @@ export class SettingsService implements OnApplicationBootstrap {
       const exists = await this.settingRepo.findOne({ where: { key: item.key } });
       if (!exists) {
         await this.settingRepo.save(this.settingRepo.create(item));
+      } else if (
+        ['cn_llm_api_base_url', 'cn_llm_api_key', 'cn_llm_model'].includes(item.key!) &&
+        (exists.label !== item.label || exists.description !== item.description)
+      ) {
+        // 同步更新云端大模型文案（不覆盖用户已填写的 value）
+        exists.label = item.label!;
+        exists.description = item.description!;
+        await this.settingRepo.save(exists);
       }
     }
   }
@@ -560,6 +578,8 @@ export class SettingsService implements OnApplicationBootstrap {
       reviewWarningDays: parseInt(map['review_warning_days'] || '30', 10),
       defaultReviewCycleDays: parseInt(map['default_review_cycle_days'] || '365', 10),
       trainingPassScore: parseInt(map['training_pass_score'] || '80', 10),
+      approvalWorkflowMode:
+        map['approval_workflow_mode'] === 'INTERNAL_QMS' ? 'INTERNAL_QMS' : 'EXTERNAL_OA',
       defaultApprovalSystem: map['default_approval_system'] || 'WECOM_APPROVAL',
       enableDemoRoleSwitch: map['enable_demo_role_switch'] !== 'false',
       stampConfig,

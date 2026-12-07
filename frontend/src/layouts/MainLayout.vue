@@ -68,6 +68,19 @@
           </button>
 
           <button
+            v-if="auth.isEmployeeOnly && (cockpit.approvalWorkflowMode === 'INTERNAL_QMS' || myPendingInternalApprovalCount > 0)"
+            type="button"
+            class="h-full px-3 inline-flex items-center gap-1.5 border-b-2 transition font-medium"
+            :class="$route.path === '/approvals' ? 'border-sky-600 text-sky-700 bg-sky-50/40' : 'border-transparent text-slate-600 hover:text-slate-900 hover:bg-slate-50'"
+            @click="$router.push('/approvals')"
+          >
+            <span>审批状态查询</span>
+            <span v-if="myPendingInternalApprovalCount > 0" class="min-w-[16px] h-4 px-1 rounded-full bg-amber-500 text-white text-[10px] font-semibold inline-flex items-center justify-center">
+              {{ myPendingInternalApprovalCount }}
+            </span>
+          </button>
+
+          <button
             v-if="auth.user?.roles.includes('ADMIN')"
             type="button"
             class="h-full px-3 inline-flex items-center border-b-2 transition font-medium"
@@ -540,7 +553,7 @@ const mineBuckets = computed(() => {
   );
   return [
     { id: 'all', label: '全部相关', count: files.length },
-    { id: 'in_review', label: '待外部审批同步', count: files.filter((f: any) => f.status === 'IN_REVIEW').length },
+    { id: 'in_review', label: '待审批流转', count: files.filter((f: any) => f.status === 'IN_REVIEW').length },
     { id: 'training', label: '我的待办培训', count: files.filter((f: any) => pendingTrainingFileIds.has(f.id)).length },
     { id: 'cascade', label: '待联动修订', count: files.filter((f: any) => f.cascadeAlert && !f.cascadeTaskNo).length },
     { id: 'review', label: '复审预警 / 逾期', count: files.filter((f: any) => f.reviewAlert === 'OVERDUE' || f.reviewAlert === 'DUE_SOON').length },
@@ -563,6 +576,22 @@ const searchResults = computed(() => {
 const pendingApprovalCount = computed(() =>
   (cockpit.approvals || []).filter((a: any) => a.status === 'PENDING').length,
 );
+
+const myPendingInternalApprovalCount = computed(() => {
+  const uid = auth.user?.id;
+  if (!uid) return 0;
+  return (cockpit.approvals || []).filter((a: any) => {
+    if (a.status !== 'PENDING' || a.externalSystem !== 'QMS_INTERNAL') return false;
+    const activeNode = (a.workflowNodes || []).find((n: any) => n.status === 'IN_PROGRESS');
+    if (!activeNode) return false;
+    const isAssignee = (activeNode.assignees || []).some((p: any) => p.userId === uid);
+    if (!isAssignee) return false;
+    const signed = (activeNode.signRecords || []).some(
+      (r: any) => r.userId === uid && r.decision === 'APPROVED',
+    );
+    return !signed;
+  }).length;
+});
 
 const myPendingTrainingCount = computed(() => {
   const uid = auth.user?.id;

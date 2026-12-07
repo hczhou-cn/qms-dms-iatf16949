@@ -8,6 +8,7 @@ import {
 import { AuthUser } from '../../common/decorators';
 import { SettingsService } from '../settings/settings.service';
 import { AuditService } from '../audit/audit.service';
+import { callCloudLlmChat, extractJsonObject } from '../../common/utils/cloud-llm.util';
 
 /**
  * AI 密级隔离大模型路由网关（独立单一职责 Service）
@@ -105,41 +106,32 @@ export class AiLlmRouterService {
       };
     }
 
-    // 普通密级：优先国内大模型 OpenAI 兼容 API
+    // 普通密级：统一云端大模型调用（自动识别 Google Gemini 原生 / Anthropic Claude / OpenAI 兼容协议）
     if (cnApiUrl && cnApiKey) {
-      try {
-        const res = await fetch(`${cnApiUrl.replace(/\/$/, '')}/chat/completions`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${cnApiKey}`,
-          },
-          body: JSON.stringify({
-            model: cnModel,
-            temperature: 0.2,
-            response_format: { type: 'json_object' },
-            messages: [
-              { role: 'system', content: params.systemPrompt },
-              { role: 'user', content: params.userPrompt },
-            ],
-          }),
-          signal: AbortSignal.timeout(15000),
-        });
-        if (res.ok) {
-          const data: any = await res.json();
-          const content = data?.choices?.[0]?.message?.content;
-          if (content) {
-            const parsed = JSON.parse(content);
-            return {
-              routingChannel: 'CN_LLM_API',
-              modelVersion: cnModel,
-              blockedPublicCloud: false,
-              payload: { ...params.localFallback(), ...parsed },
-            };
-          }
+      const llmRes = await callCloudLlmChat({
+        apiBaseUrl: cnApiUrl,
+        apiKey: cnApiKey,
+        model: cnModel,
+        systemPrompt: params.systemPrompt,
+        userPrompt: params.userPrompt,
+        temperature: 0.2,
+        jsonMode: true,
+        timeoutMs: 20000,
+      });
+      if (llmRes.ok) {
+        const parsed = extractJsonObject(llmRes.text);
+        if (parsed) {
+          return {
+            routingChannel: 'CN_LLM_API',
+            modelVersion: cnModel,
+            blockedPublicCloud: false,
+            payload: { ...params.localFallback(), ...parsed },
+          };
         }
-      } catch (err: any) {
-        this.logger.warn(`CN LLM API call failed (${err?.message}); checking local Ollama / rule engine.`);
+      } else {
+        this.logger.warn(
+          `Cloud LLM API (${llmRes.protocol}) failed: ${llmRes.errorDetail}; checking local Ollama / rule engine.`,
+        );
       }
     }
 
@@ -184,10 +176,47 @@ export class AiLlmRouterService {
   }
 
   /**
-   * 测试当前后台配置的大模型连通性（仅管理员 ADMIN 可调用）
+   * 测试当前大模型连通性（支持直接传入未保存的表单草稿参数进行即时验证，兼容 Google Gemini / OpenAI / Claude / 国产大模型 / Ollama）
    */
-  async testConnection(_operator: AuthUser) {
-    const runtime = await this.settingsService.getAiRuntimeConfig();
+  async testConnection(
+    _operator: AuthUser,
+    draftOverride?: {
+      apiBaseUrl?: string;
+      apiKey?: string;
+      model?: string;
+      ollamaUrl?: string;
+      ollamaModel?: string;
+    },
+  ) {
+    const saved = await this.settingsService.getAiRuntimeConfig();
+    const overrideKey = String(draftOverride?.apiKey ?? '').trim();
+    const effectiveApiKey =
+      overrideKey === '__CLEAR__'
+        ? ''
+        : overrideKey && !overrideKey.includes('****')
+          ? overrideKey
+          : saved.cnApiKey;
+
+    const runtime = {
+      cnApiUrl:
+        draftOverride?.apiBaseUrl !== undefined
+          ? String(draftOverride.apiBaseUrl).trim()
+          : saved.cnApiUrl,
+      cnApiKey: effectiveApiKey,
+      cnModel:
+        draftOverride?.model !== undefined && String(draftOverride.model).trim()
+          ? String(draftOverride.model).trim()
+          : saved.cnModel || 'gemini-2.5-flash',
+      ollamaUrl:
+        draftOverride?.ollamaUrl !== undefined
+          ? String(draftOverride.ollamaUrl).trim()
+          : saved.ollamaUrl,
+      ollamaModel:
+        draftOverride?.ollamaModel !== undefined && String(draftOverride.ollamaModel).trim()
+          ? String(draftOverride.ollamaModel).trim()
+          : saved.ollamaModel,
+    };
+
     const results: {
       channel: string;
       ok: boolean;
@@ -196,49 +225,44 @@ export class AiLlmRouterService {
     }[] = [];
 
     if (runtime.cnApiUrl && runtime.cnApiKey) {
-      const t0 = Date.now();
-      try {
-        const res = await fetch(`${runtime.cnApiUrl.replace(/\/$/, '')}/chat/completions`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${runtime.cnApiKey}`,
-          },
-          body: JSON.stringify({
-            model: runtime.cnModel,
-            max_tokens: 16,
-            temperature: 0,
-            messages: [{ role: 'user', content: '请只回复 OK' }],
-          }),
-          signal: AbortSignal.timeout(10000),
-        });
-        const latencyMs = Date.now() - t0;
-        if (res.ok) {
-          const data: any = await res.json();
-          const reply = data?.choices?.[0]?.message?.content?.trim() || 'OK';
-          results.push({
-            channel: `云端 API (${runtime.cnModel})`,
-            ok: true,
-            latencyMs,
-            detail: `连通成功 (${latencyMs}ms)，模型响应：${reply}`,
-          });
-        } else {
-          const errText = await res.text().catch(() => '');
-          results.push({
-            channel: `云端 API (${runtime.cnModel})`,
-            ok: false,
-            latencyMs,
-            detail: `HTTP ${res.status}：${errText.slice(0, 180) || '请检查 API 地址、模型名称或 API Key 是否正确'}`,
-          });
-        }
-      } catch (err: any) {
+      const llmRes = await callCloudLlmChat({
+        apiBaseUrl: runtime.cnApiUrl,
+        apiKey: runtime.cnApiKey,
+        model: runtime.cnModel,
+        userPrompt: '请只回复 OK',
+        temperature: 0,
+        maxTokens: 256,
+        timeoutMs: 15000,
+      });
+      if (llmRes.ok) {
         results.push({
-          channel: `云端 API (${runtime.cnModel})`,
+          channel: `云端 API · ${llmRes.protocolLabel} (${runtime.cnModel})`,
+          ok: true,
+          latencyMs: llmRes.latencyMs,
+          detail: `连通成功 (${llmRes.latencyMs}ms)，模型响应：${llmRes.text.slice(0, 60)}`,
+        });
+      } else {
+        results.push({
+          channel: `云端 API · ${llmRes.protocolLabel} (${runtime.cnModel})`,
           ok: false,
-          latencyMs: Date.now() - t0,
-          detail: `连接失败：${err?.message || '网络超时'}`,
+          latencyMs: llmRes.latencyMs,
+          detail: llmRes.errorDetail || '连接失败，请检查 API 地址、模型名称或 API Key',
         });
       }
+    } else if (runtime.cnApiUrl && !runtime.cnApiKey) {
+      results.push({
+        channel: '云端 API',
+        ok: false,
+        latencyMs: 0,
+        detail: '已填写 API 地址但未填写 API Key，请粘贴密钥后再测试',
+      });
+    } else if (!runtime.cnApiUrl && runtime.cnApiKey) {
+      results.push({
+        channel: '云端 API',
+        ok: false,
+        latencyMs: 0,
+        detail: '已填写 API Key 但未填写 API 地址（可点上方预设一键填充 Google Gemini / OpenAI / DeepSeek 等地址）',
+      });
     }
 
     if (runtime.ollamaUrl) {

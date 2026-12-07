@@ -301,11 +301,12 @@ onMounted(async () => {
       api.get('/master-data/sites'),
       api.get('/master-data/processes'),
     ]);
-    if ((orgs as any[])?.length) {
-      departments.value = Array.from(new Set((orgs as any[]).map((o) => o.name)));
+    const orgArr = (orgs as unknown as any[]) || [];
+    if (orgArr.length) {
+      departments.value = Array.from(new Set(orgArr.map((o) => o.name)));
     }
-    siteOptions.value = (sites as any[]) || [];
-    processOptions.value = (procs as any[]) || [];
+    siteOptions.value = (sites as unknown as any[]) || [];
+    processOptions.value = (procs as unknown as any[]) || [];
   } catch {
     // fallback defaults
   }

@@ -502,9 +502,9 @@ async function loadAll() {
     api.get('/master-data/sites', { params: { includeInactive: 'true' } }),
     api.get('/master-data/organizations', { params: { includeInactive: 'true' } }),
   ]);
-  processes.value = p as any[];
-  sites.value = s as any[];
-  organizations.value = o as any[];
+  processes.value = (p as unknown as any[]) || [];
+  sites.value = (s as unknown as any[]) || [];
+  organizations.value = (o as unknown as any[]) || [];
 }
 
 async function notifyUpdated() {

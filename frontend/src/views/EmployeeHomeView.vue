@@ -183,8 +183,8 @@ async function load() {
     api.get('/files'),
     api.get('/trainings', { params: { mineOnly: 'true' } }),
   ]);
-  effectiveFiles.value = (files as any[]) || [];
-  myTrainings.value = (trs as any[]) || [];
+  effectiveFiles.value = (files as unknown as any[]) || [];
+  myTrainings.value = (trs as unknown as any[]) || [];
 }
 
 async function confirmRead(t: any) {

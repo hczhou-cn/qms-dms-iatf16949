@@ -7,40 +7,12 @@
           集中管理账号与角色分配、RBAC 角色权限设定、主数据（COP/SP/MP 过程、厂区分布、组织架构）与系统基本参数设定（写操作仅限 ADMIN）
         </div>
       </div>
-      <div class="flex items-center gap-2 flex-wrap">
+      <div v-if="!isSystemAdmin" class="flex items-center gap-2 flex-wrap">
         <span
-          v-if="!isSystemAdmin"
           class="text-xs px-2.5 py-1 rounded-md bg-amber-50 text-amber-800 ring-1 ring-amber-200"
         >
           当前身份非 ADMIN（仅查看）· 点右上角切换「系统管理员」可执行运维修改
         </span>
-        <button
-          v-if="auth.isAdminOrDcc"
-          type="button"
-          :disabled="runningPatrol"
-          class="h-8 px-3 rounded-md bg-emerald-50 ring-1 ring-emerald-200 hover:bg-emerald-100 text-emerald-800 text-xs font-medium"
-          @click="runCompliancePatrol"
-        >
-          {{ runningPatrol ? '巡检扫描中…' : '立即执行合规巡检' }}
-        </button>
-        <button
-          v-if="auth.isAdminOrDcc"
-          type="button"
-          :disabled="testingNotify"
-          class="h-8 px-3 rounded-md bg-sky-50 ring-1 ring-sky-200 hover:bg-sky-100 text-sky-800 text-xs font-medium"
-          @click="testNotificationChannel"
-        >
-          {{ testingNotify ? '推送测试中…' : '测试企微告警推送' }}
-        </button>
-        <button
-          v-if="auth.isAdminOrDcc"
-          type="button"
-          :disabled="syncing"
-          class="h-8 px-3 rounded-md bg-white ring-1 ring-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-medium"
-          @click="syncWecom"
-        >
-          {{ syncing ? '同步中…' : '同步企业微信通讯录' }}
-        </button>
       </div>
     </div>
 
@@ -240,17 +212,112 @@
       <el-tab-pane label="4. 基本参数设定" name="settings">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
           <div class="text-xs text-slate-500">
-            修改企业抬头、默认厂区编码、复审预警周期、培训及格线、企微与外部审批/AI 路由参数。所有修改持久化入库并记录审计日志；标有「红线锁定」的合规项不可关闭。
+            修改企业抬头、默认厂区编码、复审预警周期、培训及格线、审批流模式与企微/AI 路由参数。所有修改需点击右侧按钮统一保存持久化并记录审计日志；标有「红线锁定」的合规项不可关闭。
           </div>
           <button
             v-if="isSystemAdmin"
             type="button"
             :disabled="savingSettings"
-            class="h-8 px-4 rounded-md bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold shadow-sm disabled:opacity-50"
+            class="h-8 px-4 rounded-md text-white text-xs font-semibold shadow-sm disabled:opacity-50 transition"
+            :class="isApprovalModeDirty ? 'bg-amber-600 hover:bg-amber-700 ring-2 ring-amber-300' : 'bg-sky-600 hover:bg-sky-700'"
             @click="saveSettings"
           >
-            {{ savingSettings ? '保存中…' : '保存全部基本参数设定' }}
+            {{ savingSettings ? '保存中…' : isApprovalModeDirty ? '保存全部基本参数设定（含审批模式变更）' : '保存全部基本参数设定' }}
           </button>
+        </div>
+
+        <!-- 审批流运行模式切换开关卡片（需点击上方「保存全部基本参数设定」统一生效，防止误触） -->
+        <div class="mb-4 rounded-xl border border-sky-200 bg-gradient-to-r from-sky-50/80 via-white to-indigo-50/70 p-4 shadow-xs">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="space-y-1">
+              <div class="flex items-center gap-2 flex-wrap">
+                <strong class="text-sm font-semibold text-slate-900">审批流运行模式切换开关</strong>
+                <span
+                  class="text-[11px] px-2 py-0.5 rounded-full font-semibold border"
+                  :class="
+                    savedApprovalMode === 'INTERNAL_QMS'
+                      ? 'bg-indigo-100 text-indigo-800 border-indigo-300'
+                      : 'bg-sky-100 text-sky-800 border-sky-300'
+                  "
+                >
+                  当前生效：{{
+                    savedApprovalMode === 'INTERNAL_QMS'
+                      ? 'QMS-DMS 系统内置审批流'
+                      : '企业 OA / 企微外部打通'
+                  }}
+                </span>
+                <span
+                  v-if="isApprovalModeDirty"
+                  class="text-[11px] px-2 py-0.5 rounded-full font-semibold bg-amber-100 text-amber-800 border border-amber-300"
+                >
+                  ● 已调整，点击上方「保存全部基本参数设定」后生效
+                </span>
+              </div>
+              <p class="text-xs text-slate-600 leading-5">
+                适配不同企业 IT 生态：可在「企业 OA 外部打通」与「QMS-DMS 系统内置 7 步站内审批流」之间切换（<strong>双保险机制：拨动开关后需点击上方「保存全部基本参数设定」才会持久化生效并写入审计链</strong>）。历史在途单继续按原模式完成，<strong>两种模式的实时进度与结果均统一汇聚至「审批状态查询」台账</strong>。
+              </p>
+            </div>
+
+            <div class="flex items-center gap-3 shrink-0 bg-white rounded-lg border border-slate-200 px-3.5 py-2 shadow-xs">
+              <span
+                class="text-xs font-medium"
+                :class="settingDraft['approval_workflow_mode'] !== 'INTERNAL_QMS' ? 'text-sky-700 font-semibold' : 'text-slate-400'"
+              >企业 OA 外部打通</span>
+              <el-switch
+                :model-value="settingDraft['approval_workflow_mode'] === 'INTERNAL_QMS'"
+                :disabled="!isSystemAdmin"
+                style="--el-switch-on-color: #4f46e5; --el-switch-off-color: #0284c7"
+                @change="(v: any) => (settingDraft['approval_workflow_mode'] = v ? 'INTERNAL_QMS' : 'EXTERNAL_OA')"
+              />
+              <span
+                class="text-xs font-medium"
+                :class="settingDraft['approval_workflow_mode'] === 'INTERNAL_QMS' ? 'text-indigo-700 font-semibold' : 'text-slate-400'"
+              >QMS-DMS 内置审批流</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mt-3 text-xs">
+            <div
+              class="rounded-lg border px-3 py-2.5 transition"
+              :class="
+                settingDraft['approval_workflow_mode'] !== 'INTERNAL_QMS'
+                  ? 'border-sky-300 bg-sky-50/70 text-sky-950'
+                  : 'border-slate-200 bg-white/80 text-slate-500'
+              "
+            >
+              <div class="font-semibold flex items-center justify-between">
+                <span>模式 A：企业 OA / 企微外部打通 (EXTERNAL_OA)</span>
+                <span
+                  v-if="settingDraft['approval_workflow_mode'] !== 'INTERNAL_QMS'"
+                  class="text-[10px] px-1.5 py-0.5 rounded text-white"
+                  :class="isApprovalModeDirty ? 'bg-amber-500' : 'bg-sky-600'"
+                >{{ isApprovalModeDirty ? '待保存启用' : '已生效' }}</span>
+              </div>
+              <div class="text-[11px] mt-1 leading-4 opacity-90">
+                提交文件后按标准 Webhook 契约将 7 步审批路线推送至企业 OA / 企微审批系统，由外部回调或过渡桥接回传进度与最终签批结果。
+              </div>
+            </div>
+            <div
+              class="rounded-lg border px-3 py-2.5 transition"
+              :class="
+                settingDraft['approval_workflow_mode'] === 'INTERNAL_QMS'
+                  ? 'border-indigo-300 bg-indigo-50/70 text-indigo-950'
+                  : 'border-slate-200 bg-white/80 text-slate-500'
+              "
+            >
+              <div class="font-semibold flex items-center justify-between">
+                <span>模式 B：QMS-DMS 系统内置审批流 (INTERNAL_QMS)</span>
+                <span
+                  v-if="settingDraft['approval_workflow_mode'] === 'INTERNAL_QMS'"
+                  class="text-[10px] px-1.5 py-0.5 rounded text-white"
+                  :class="isApprovalModeDirty ? 'bg-amber-500' : 'bg-indigo-600'"
+                >{{ isApprovalModeDirty ? '待保存启用' : '已生效' }}</span>
+              </div>
+              <div class="text-[11px] mt-1 leading-4 opacity-90">
+                无需对接外部 OA，各步骤指定审批人直接在 QMS-DMS 站内按 7 步逐级签批（支持跨部门多人会签、驳回退稿、SoD 职责分离强制校验与电子签名存证）。
+              </div>
+            </div>
+          </div>
         </div>
 
         <div class="grid grid-cols-1 2xl:grid-cols-2 gap-4 items-start">
@@ -269,6 +336,19 @@
                 </button>
                 <span class="text-[11px] text-slate-400">{{ grp.items.length }} 项参数</span>
               </div>
+            </div>
+            <div
+              v-if="grp.code === 'AI' && isSystemAdmin"
+              class="px-4 py-2 bg-indigo-50/40 border-b border-slate-100 flex flex-wrap items-center gap-1.5 text-[11px]"
+            >
+              <span class="text-slate-500 font-medium">一键填充大模型地址与默认模型：</span>
+              <button
+                v-for="p in AI_PROVIDER_PRESETS"
+                :key="p.id"
+                type="button"
+                class="h-6 px-2 rounded bg-white hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 border border-slate-200 hover:border-indigo-300 font-medium transition"
+                @click="applyAiPreset(p)"
+              >{{ p.label }}</button>
             </div>
             <div
               v-if="grp.code === 'AI' && aiTestResult"
@@ -321,7 +401,12 @@
                       style="width: 320px"
                       size="small"
                     >
-                      <el-option v-for="opt in item.options || []" :key="opt" :label="opt" :value="opt" />
+                      <el-option
+                        v-for="opt in item.options || []"
+                        :key="opt"
+                        :label="SELECT_OPTION_LABELS[opt] || opt"
+                        :value="opt"
+                      />
                     </el-select>
                   </template>
                   <template v-else-if="item.valueType === 'number'">
@@ -341,7 +426,7 @@
                         show-password
                         autocomplete="new-password"
                         :disabled="item.isReadOnly || !isSystemAdmin"
-                        :placeholder="item.hasSecret ? '已保存密文密钥；如需更换请直接粘贴新 Key' : '粘贴 sk-xxxx 密钥（保存后立即生效，审计自动脱敏）'"
+                        :placeholder="item.hasSecret ? '已保存密文密钥；如需更换请直接粘贴新 Key' : '粘贴 API Key（如 Google AIza... / OpenAI·DeepSeek sk-...）'"
                         size="small"
                       />
                       <button
@@ -620,12 +705,20 @@ const settings = ref<any[]>([]);
 const settingDraft = reactive<Record<string, string>>({});
 const auditLogs = ref<any[]>([]);
 const chainResult = ref<any>(null);
-const syncing = ref(false);
-const runningPatrol = ref(false);
-const testingNotify = ref(false);
 const complianceReport = ref<any>(null);
 const savingSettings = ref(false);
 const testingAi = ref(false);
+
+const savedApprovalMode = computed<'EXTERNAL_OA' | 'INTERNAL_QMS'>(() => {
+  const row = settings.value.find((s) => s.key === 'approval_workflow_mode');
+  return row?.value === 'INTERNAL_QMS' ? 'INTERNAL_QMS' : 'EXTERNAL_OA';
+});
+
+const isApprovalModeDirty = computed(() => {
+  if (!settings.value.length) return false;
+  const draft = settingDraft['approval_workflow_mode'] === 'INTERNAL_QMS' ? 'INTERNAL_QMS' : 'EXTERNAL_OA';
+  return draft !== savedApprovalMode.value;
+});
 const aiTestResult = ref<any>(null);
 const userSearch = ref('');
 const auditQuery = reactive({ docNumber: '', operatorName: '' });
@@ -666,11 +759,19 @@ const filteredUsers = computed(() => {
   );
 });
 
+const SELECT_OPTION_LABELS: Record<string, string> = {
+  EXTERNAL_OA: '企业 OA / 企微外部打通 (EXTERNAL_OA)',
+  INTERNAL_QMS: 'QMS-DMS 系统内置审批流 (INTERNAL_QMS)',
+  WECOM_APPROVAL: '企业微信审批 (WECOM_APPROVAL)',
+  EXTERNAL_OA_WEBHOOK: '企业内部 OA Webhook (EXTERNAL_OA_WEBHOOK)',
+  MANUAL_BRIDGE: '过渡期手工桥接 (MANUAL_BRIDGE)',
+};
+
 const settingGroups = computed(() => {
   const map: Record<string, string> = {
     ORG: '一、企业受控抬头与厂区编码设定',
     COMPLIANCE: '二、复审周期、培训门槛与合规红线设定',
-    INTEGRATION: '三、企业微信与外部审批流桥接参数',
+    INTEGRATION: '三、审批流模式、企业微信与外部 OA 桥接参数',
     AI: '四、AI 密级防泄露隔离与大模型路由参数',
   };
   return ['ORG', 'COMPLIANCE', 'INTEGRATION', 'AI'].map((code) => ({
@@ -894,7 +995,7 @@ async function submitRole() {
   }
 }
 
-// 基本参数保存
+// 基本参数保存（含审批流运行模式开关，统一确认保存后生效并记入审计链）
 async function saveSettings() {
   savingSettings.value = true;
   try {
@@ -902,17 +1003,73 @@ async function saveSettings() {
       .filter((s) => !s.isReadOnly)
       .map((s) => ({ key: s.key, value: settingDraft[s.key] ?? '' }));
     const res: any = await api.put('/settings', { items });
-    ElMessage.success(`已保存 ${res.updatedCount} 项系统参数并记录审计追踪（含大模型密钥与企业抬头即时生效）`);
+    const nextMode =
+      settingDraft['approval_workflow_mode'] === 'INTERNAL_QMS' ? 'INTERNAL_QMS' : 'EXTERNAL_OA';
+    cockpit.setApprovalWorkflowMode(nextMode);
+    ElMessage.success(
+      `已保存 ${res.updatedCount} 项系统参数并记录审计追踪（审批流模式、大模型密钥与企业抬头均已生效）`,
+    );
     await Promise.all([loadSettings(), loadAudits(), cockpit.refreshAll()]);
   } finally {
     savingSettings.value = false;
   }
 }
 
+const AI_PROVIDER_PRESETS = [
+  {
+    id: 'gemini',
+    label: 'Google Gemini',
+    apiBaseUrl: 'https://generativelanguage.googleapis.com/v1beta',
+    model: 'gemini-2.5-flash',
+  },
+  {
+    id: 'openai',
+    label: 'OpenAI',
+    apiBaseUrl: 'https://api.openai.com/v1',
+    model: 'gpt-4o-mini',
+  },
+  {
+    id: 'claude',
+    label: 'Anthropic Claude',
+    apiBaseUrl: 'https://api.anthropic.com/v1',
+    model: 'claude-3-5-sonnet-latest',
+  },
+  {
+    id: 'deepseek',
+    label: 'DeepSeek',
+    apiBaseUrl: 'https://api.deepseek.com/v1',
+    model: 'deepseek-chat',
+  },
+  {
+    id: 'qwen',
+    label: '通义千问',
+    apiBaseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
+    model: 'qwen-plus',
+  },
+  {
+    id: 'openrouter',
+    label: 'OpenRouter',
+    apiBaseUrl: 'https://openrouter.ai/api/v1',
+    model: 'google/gemini-2.5-flash',
+  },
+];
+
+function applyAiPreset(p: (typeof AI_PROVIDER_PRESETS)[number]) {
+  settingDraft['cn_llm_api_base_url'] = p.apiBaseUrl;
+  settingDraft['cn_llm_model'] = p.model;
+  ElMessage.info(`已填入 ${p.label} 默认接口与模型（${p.model}），粘贴 API Key 后可点「测试大模型连通性」或「保存全部基本参数设定」`);
+}
+
 async function testAiConnection() {
   testingAi.value = true;
   try {
-    aiTestResult.value = await api.post('/ai/test-connection');
+    aiTestResult.value = await api.post('/ai/test-connection', {
+      apiBaseUrl: settingDraft['cn_llm_api_base_url'] ?? '',
+      apiKey: settingDraft['cn_llm_api_key'] ?? '',
+      model: settingDraft['cn_llm_model'] ?? '',
+      ollamaUrl: settingDraft['local_ollama_url'] ?? '',
+      ollamaModel: settingDraft['local_ollama_model'] ?? '',
+    });
   } finally {
     testingAi.value = false;
   }
@@ -942,17 +1099,6 @@ async function verifyChain(silent = false) {
     });
   }
 }
-async function syncWecom() {
-  syncing.value = true;
-  try {
-    const res: any = await api.post('/users/sync-wecom');
-    ElMessage.success(`企微组织同步完成 (${res.mode})：共同步 ${res.syncedCount} 名员工`);
-    await Promise.all([loadUsers(), loadAudits()]);
-  } finally {
-    syncing.value = false;
-  }
-}
-
 function formatDateTime(iso?: string) {
   if (!iso) return '-';
   try {
@@ -967,34 +1113,6 @@ async function loadComplianceReport() {
     complianceReport.value = await api.get('/compliance/latest-report');
   } catch {
     // non-blocking
-  }
-}
-
-async function runCompliancePatrol() {
-  runningPatrol.value = true;
-  try {
-    complianceReport.value = await api.post('/compliance/run-scan');
-    ElMessage.success('合规巡检完成，结果已记录不可篡改审计追踪');
-    await Promise.all([loadAudits(), verifyChain(true)]);
-  } finally {
-    runningPatrol.value = false;
-  }
-}
-
-async function testNotificationChannel() {
-  testingNotify.value = true;
-  try {
-    const res: any = await api.post('/notifications/test');
-    if (res.mode === 'DRY_RUN_NO_CHANNEL') {
-      ElMessage.warning('消息引擎就绪（当前尚未配置企微群机器人 Webhook 或应用密钥，可在下方「基本参数设定」填入后即时推送）');
-    } else if (res.deliveredChannels?.length) {
-      ElMessage.success(`企微告警测试推送成功！已触达通道：${res.deliveredChannels.join(', ')}`);
-    } else {
-      ElMessage.error(`告警推送失败：${(res.errors || []).join('; ') || '请检查企微 Webhook 或网络连通性'}`);
-    }
-    await loadAudits();
-  } finally {
-    testingNotify.value = false;
   }
 }
 

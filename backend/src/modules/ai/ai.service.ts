@@ -32,6 +32,7 @@ import { SettingsService } from '../settings/settings.service';
 import { AuthUser } from '../../common/decorators';
 import { AiLlmRouterService } from './ai-llm-router.service';
 import { AiDocumentToolsService } from './ai-document-tools.service';
+import { callCloudLlmChat } from '../../common/utils/cloud-llm.util';
 
 const PROMPT_VERSIONS: Record<AiTaskType, string> = {
   [AiTaskType.DIFF_IMPACT]: 'qms-diff-impact-v1.2',
@@ -521,8 +522,17 @@ export class AiService {
   /**
    * 测试当前后台配置的大模型连通性（委托至 AiLlmRouterService）
    */
-  testConnection(operator: AuthUser) {
-    return this.llmRouter.testConnection(operator);
+  testConnection(
+    operator: AuthUser,
+    draftOverride?: {
+      apiBaseUrl?: string;
+      apiKey?: string;
+      model?: string;
+      ollamaUrl?: string;
+      ollamaModel?: string;
+    },
+  ) {
+    return this.llmRouter.testConnection(operator, draftOverride);
   }
 
   private computeDaysUntilReview(file: QmsFile): number | null {
@@ -760,43 +770,32 @@ export class AiService {
         };
       }
 
-      try {
-        const res = await fetch(`${runtime.cnApiUrl.replace(/\/$/, '')}/chat/completions`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${runtime.cnApiKey}`,
-          },
-          body: JSON.stringify({
-            model: runtime.cnModel,
-            temperature: 0.2,
-            max_tokens: 500,
-            messages: [
-              { role: 'system', content: systemPrompt },
-              { role: 'user', content: `问题：${q}\n\n${buildContextBlock(safeDocs)}` },
-            ],
-          }),
-          signal: AbortSignal.timeout(12000),
-        });
-        if (res.ok) {
-          const data: any = await res.json();
-          const reply = data?.choices?.[0]?.message?.content?.trim();
-          if (reply) {
-            const note =
-              restrictedDocs.length > 0
-                ? `\n\n（安全提示：另有 ${restrictedDocs.length} 份机密/图纸文件已自动隔离，未发送至云端大模型）`
-                : '';
-            return {
-              answer: `${reply}${note}`,
-              routingChannel: 'CN_LLM_API',
-              modelVersion: runtime.cnModel,
-              blockedPublicCloud: restrictedDocs.length > 0,
-              citations,
-            };
-          }
-        }
-      } catch (err: any) {
-        this.logger.warn(`QA CN_LLM_API failed (${err?.message}); falling back to local engine.`);
+      const llmRes = await callCloudLlmChat({
+        apiBaseUrl: runtime.cnApiUrl,
+        apiKey: runtime.cnApiKey,
+        model: runtime.cnModel,
+        systemPrompt,
+        userPrompt: `问题：${q}\n\n${buildContextBlock(safeDocs)}`,
+        temperature: 0.2,
+        maxTokens: 800,
+        timeoutMs: 18000,
+      });
+      if (llmRes.ok && llmRes.text) {
+        const note =
+          restrictedDocs.length > 0
+            ? `\n\n（安全提示：另有 ${restrictedDocs.length} 份机密/图纸文件已自动隔离，未发送至云端大模型）`
+            : '';
+        return {
+          answer: `${llmRes.text}${note}`,
+          routingChannel: 'CN_LLM_API',
+          modelVersion: runtime.cnModel,
+          blockedPublicCloud: restrictedDocs.length > 0,
+          citations,
+        };
+      } else {
+        this.logger.warn(
+          `QA Cloud LLM (${llmRes.protocol}) failed: ${llmRes.errorDetail}; falling back to local engine.`,
+        );
       }
     }
 

@@ -34,6 +34,7 @@ import {
 import { AuditService } from '../audit/audit.service';
 import { SettingsService } from '../settings/settings.service';
 import { TrainingsService } from '../trainings/trainings.service';
+import { NotificationsService } from '../notifications/notifications.service';
 import { AuthUser } from '../../common/decorators';
 
 export const STANDARD_WORKFLOW_STEPS: {
@@ -68,13 +69,25 @@ export class ApprovalsService {
     private readonly settingsService: SettingsService,
     private readonly auditService: AuditService,
     private readonly trainingsService: TrainingsService,
+    private readonly notificationsService: NotificationsService,
   ) {}
 
-  async list(filters?: { status?: ApprovalStatus; fileId?: string }) {
+  async list(filters?: {
+    status?: ApprovalStatus;
+    fileId?: string;
+    mode?: 'INTERNAL_QMS' | 'EXTERNAL_OA';
+  }) {
     const where: any = {};
     if (filters?.status) where.status = filters.status;
     if (filters?.fileId) where.fileId = filters.fileId;
-    return this.approvalRepo.find({ where, order: { createdAt: 'DESC' } });
+    const rows = await this.approvalRepo.find({ where, order: { createdAt: 'DESC' } });
+    if (filters?.mode === 'INTERNAL_QMS') {
+      return rows.filter((r) => r.externalSystem === 'QMS_INTERNAL');
+    }
+    if (filters?.mode === 'EXTERNAL_OA') {
+      return rows.filter((r) => r.externalSystem !== 'QMS_INTERNAL');
+    }
+    return rows;
   }
 
   private toAssignee(u: User): ApprovalWorkflowAssignee {
@@ -98,6 +111,7 @@ export class ApprovalsService {
     drafterId: string,
     drafterName: string,
     nowIso: string,
+    workflowMode: 'INTERNAL_QMS' | 'EXTERNAL_OA' = 'EXTERNAL_OA',
   ): Promise<ApprovalWorkflowNode[]> {
     const activeUsers = await this.userRepo.find({ where: { active: true } });
     const userMap = new Map(activeUsers.map((u) => [u.id, u]));
@@ -170,7 +184,10 @@ export class ApprovalsService {
         status: 'DONE',
         completedAt: nowIso,
         completedByName: drafterName,
-        comment: '发起受控文件审批并推送至企业内部审批系统',
+        comment:
+          workflowMode === 'INTERNAL_QMS'
+            ? '发起受控文件 QMS-DMS 站内 7 步审批流'
+            : '发起受控文件审批并推送至企业内部审批系统',
       },
       {
         stepKey: 'DCC_REVIEW',
@@ -236,13 +253,14 @@ export class ApprovalsService {
   }
 
   /**
-   * 创建 7 步企业审批流关联单并推送至企业内部审批系统（支持合并附带四阶表单一起审批）
+   * 创建 7 步审批流单据（支持双模式：EXTERNAL_OA 推送企业外部审批系统 | INTERNAL_QMS 启动 QMS-DMS 系统内置审批流）
    */
   async createExternalLink(params: {
     file: QmsFile;
     version: FileVersion;
     externalApprovalNo: string;
     externalSystem: string;
+    workflowMode?: 'INTERNAL_QMS' | 'EXTERNAL_OA';
     submitter: AuthUser;
     workflowSteps?: Record<string, string[]>;
     bundledItems?: BundledApprovalItem[];
@@ -250,15 +268,54 @@ export class ApprovalsService {
     const nowIso = new Date().toISOString();
     const seq = `${nowIso.slice(0, 10).replace(/-/g, '')}-${Math.floor(1000 + Math.random() * 9000)}`;
     const approvalNo = `APR-${seq}`;
+    const isInternal =
+      params.workflowMode === 'INTERNAL_QMS' || params.externalSystem === 'QMS_INTERNAL';
 
     const workflowNodes = await this.buildWorkflowNodes(
       params.workflowSteps,
       params.version.creatorId,
       params.version.creatorName,
       nowIso,
+      isInternal ? 'INTERNAL_QMS' : 'EXTERNAL_OA',
     );
 
     const bundledItems = params.bundledItems || [];
+
+    // 1. QMS-DMS 系统内置审批流模式：直接启动站内 7 步流转，无需推送外部 OA
+    if (isInternal) {
+      const record = this.approvalRepo.create({
+        approvalNo,
+        fileId: params.file.id,
+        versionId: params.version.id,
+        versionNo: params.version.versionNo,
+        docNumber: params.file.docNumber,
+        docTitle: params.file.title,
+        externalApprovalNo: params.externalApprovalNo,
+        externalSystem: 'QMS_INTERNAL',
+        drafterId: params.version.creatorId,
+        drafterName: params.version.creatorName,
+        status: ApprovalStatus.PENDING,
+        workflowNodes,
+        currentStepKey: 'DCC_REVIEW',
+        bundledItems,
+        pushStatus: 'INTERNAL_NATIVE',
+        pushReceipt: {
+          mode: 'INTERNAL_NATIVE',
+          note: '已启用 QMS-DMS 系统内置 7 步审批流，各节点审批人可直接在站内在线签批，审批进度与结果实时同步至「审批状态查询」台账。',
+          startedAt: nowIso,
+        },
+      });
+      const saved = await this.approvalRepo.save(record);
+      const firstActive = (saved.workflowNodes || []).find((n) => n.status === 'IN_PROGRESS');
+      if (firstActive) {
+        this.notifyStepAssignees(saved, firstActive, params.submitter, 'NEW_TASK').catch((err) =>
+          this.logger.warn(`Notify internal step failed: ${err?.message}`),
+        );
+      }
+      return saved;
+    }
+
+    // 2. 企业 OA / 企微外部打通模式：按标准契约推送并等待外部回调或桥接同步
     const pushUrl = (await this.settingsService.getRawValue('external_approval_push_url')).trim();
 
     const outboundPayload = {
@@ -359,6 +416,268 @@ export class ApprovalsService {
       pushReceipt,
     });
     return this.approvalRepo.save(record);
+  }
+
+  /**
+   * QMS-DMS 系统内置 7 步审批流在线签批处理：
+   * - 仅允许当前步骤指定审批人或系统管理员操作（外审员 AUDITOR 只读禁止）；
+   * - 「会签」节点支持多人依次会签，全部人员会签通过后自动推进至「批准」；任一人员驳回即整体退回草稿；
+   * - 「批准」节点强制校验 SoD（职责分离：批准人 ≠ 起草人，管理员亦不可绕过）；
+   * - 第 7 步「宣贯确认」通过后自动签发电子签名哈希并置为已批准，实时同步至「审批状态查询」台账。
+   */
+  async handleInternalAction(params: {
+    approvalId: string;
+    decision: 'APPROVED' | 'REJECTED';
+    stepKey?: ApprovalStepKey;
+    comment?: string;
+    operator: AuthUser;
+  }) {
+    const isAuditorOnly =
+      params.operator.roles.includes(RoleCode.AUDITOR) && params.operator.roles.length === 1;
+    if (isAuditorOnly) {
+      throw new ForbiddenException('外审员为只读权限，禁止执行审批操作');
+    }
+
+    const approval = await this.approvalRepo.findOne({ where: { id: params.approvalId } });
+    if (!approval) throw new NotFoundException('未找到匹配的站内审批单');
+    if (approval.externalSystem !== 'QMS_INTERNAL') {
+      throw new BadRequestException(
+        '该审批单属于企业 OA 外部审批模式，请通过外部回调或节点同步接口处理',
+      );
+    }
+    if (approval.status !== ApprovalStatus.PENDING) {
+      throw new BadRequestException(`审批单 ${approval.approvalNo} 已完结，无法重复签批`);
+    }
+
+    const nodes: ApprovalWorkflowNode[] =
+      Array.isArray(approval.workflowNodes) && approval.workflowNodes.length > 0
+        ? approval.workflowNodes.map((n) => ({
+            ...n,
+            signRecords: Array.isArray(n.signRecords) ? [...n.signRecords] : [],
+          }))
+        : [];
+    if (!nodes.length) {
+      throw new BadRequestException('该审批单缺少 7 步流程节点配置');
+    }
+
+    const activeIdx = nodes.findIndex((n) => n.status === 'IN_PROGRESS');
+    if (activeIdx < 0) {
+      throw new BadRequestException('当前无进行中的审批步骤');
+    }
+    const activeNode = nodes[activeIdx];
+    if (params.stepKey && params.stepKey !== activeNode.stepKey) {
+      throw new BadRequestException(
+        `当前待审批节点为「${activeNode.stepName}」，与请求步骤不一致，请刷新页面后重试`,
+      );
+    }
+
+    const isAdmin = params.operator.roles.includes(RoleCode.ADMIN);
+    const isAssignee = (activeNode.assignees || []).some((a) => a.userId === params.operator.id);
+    if (!isAssignee && !isAdmin) {
+      const names = (activeNode.assignees || []).map((a) => a.displayName).join('、') || '指定人员';
+      throw new ForbiddenException(
+        `当前步骤「${activeNode.stepName}」仅允许指定审批人（${names}）或系统管理员处理`,
+      );
+    }
+
+    // 1. 驳回：任意步骤驳回立即终止审批单并回退主文件与附带四阶表单至草稿
+    if (params.decision === 'REJECTED') {
+      const rejectComment =
+        params.comment?.trim() || `站内审批步骤「${activeNode.stepName}」驳回，退回草稿修改`;
+      return this.processDecision({
+        approvalId: approval.id,
+        decision: 'REJECTED',
+        approverId: params.operator.id,
+        approverName: params.operator.displayName,
+        comment: rejectComment,
+        source: 'INTERNAL_WORKFLOW',
+        operator: params.operator,
+        rejectedStepKey: activeNode.stepKey,
+      });
+    }
+
+    // 2. 第 4 步「批准」硬红线校验：批准人绝对禁止为起草人（SoD，连 ADMIN 也不可绕过）
+    if (activeNode.stepKey === 'APPROVE' && params.operator.id === approval.drafterId) {
+      await this.auditService.append({
+        operatorId: params.operator.id,
+        operatorName: params.operator.displayName,
+        operatorRoles: params.operator.roles,
+        action: AuditAction.APPROVAL_SOD_BLOCKED,
+        targetType: 'APPROVAL',
+        targetId: approval.fileId,
+        docNumber: approval.docNumber,
+        versionNo: approval.versionNo,
+        afterSummary: {
+          reason: '站内审批第 4 步「批准」处理人与起草人相同，触发职责分离(SoD)红线拦截',
+          drafterId: approval.drafterId,
+          attemptedApproverId: params.operator.id,
+          approvalNo: approval.approvalNo,
+        },
+      });
+      throw new ForbiddenException(
+        `合规红线拦截（职责分离 SoD）：「批准」步骤处理人 [${params.operator.displayName}] 不能是文件起草人 [${approval.drafterName}]，请切换其他批准人账号签批！`,
+      );
+    }
+
+    const nowIso = new Date().toISOString();
+    const cleanComment = params.comment?.trim() || `同意（${activeNode.stepName}通过）`;
+    const isAdminOverride = !isAssignee && isAdmin;
+
+    const existingRecords = activeNode.signRecords || [];
+    const alreadySigned = existingRecords.some(
+      (r) => r.userId === params.operator.id && r.decision === 'APPROVED',
+    );
+    if (alreadySigned && activeNode.stepKey === 'COUNTERSIGN' && !isAdminOverride) {
+      throw new BadRequestException('您已完成本节点会签，正在等待其他会签人员确认');
+    }
+
+    existingRecords.push({
+      userId: params.operator.id,
+      displayName: params.operator.displayName,
+      department: params.operator.department,
+      decision: 'APPROVED',
+      comment: cleanComment,
+      signedAt: nowIso,
+      isAdminOverride,
+    });
+    activeNode.signRecords = existingRecords;
+
+    // 3. 第 3 步「会签」多签逻辑：所有指定会签人依次确认后才流转至第 4 步（管理员代签可直接推进）
+    if (
+      activeNode.stepKey === 'COUNTERSIGN' &&
+      !isAdminOverride &&
+      (activeNode.assignees || []).length > 1
+    ) {
+      const signedIds = new Set(
+        existingRecords.filter((r) => r.decision === 'APPROVED').map((r) => r.userId),
+      );
+      const pendingAssignees = activeNode.assignees.filter((a) => !signedIds.has(a.userId));
+      if (pendingAssignees.length > 0) {
+        activeNode.comment = `已会签 ${signedIds.size}/${activeNode.assignees.length} 人（待 ${pendingAssignees.map((p) => p.displayName).join('、')} 确认）`;
+        approval.workflowNodes = nodes;
+        const saved = await this.approvalRepo.save(approval);
+
+        await this.auditService.append({
+          operatorId: params.operator.id,
+          operatorName: params.operator.displayName,
+          operatorRoles: params.operator.roles,
+          action: AuditAction.FILE_UPDATED,
+          targetType: 'APPROVAL',
+          targetId: approval.fileId,
+          docNumber: approval.docNumber,
+          versionNo: approval.versionNo,
+          afterSummary: {
+            action: 'INTERNAL_APPROVAL_COUNTERSIGNED',
+            approvalNo: approval.approvalNo,
+            stepName: activeNode.stepName,
+            signedCount: signedIds.size,
+            totalAssignees: activeNode.assignees.length,
+            comment: cleanComment,
+          },
+        });
+
+        return {
+          approval: saved,
+          completedStep: activeNode,
+          stepCompleted: false,
+          signedCount: signedIds.size,
+          totalAssignees: activeNode.assignees.length,
+          nextStepKey: activeNode.stepKey,
+        };
+      }
+    }
+
+    // 4. 第 7 步「宣贯确认」为整条 7 步审批流的终审节点：签发电子签名哈希并置为已批准
+    if (activeNode.stepKey === 'TRAIN_CONFIRM') {
+      // 先保存第 7 步的 signRecords
+      approval.workflowNodes = nodes;
+      await this.approvalRepo.save(approval);
+
+      const approveNode = nodes.find((n) => n.stepKey === 'APPROVE');
+      const configuredApprover = approveNode?.assignees?.[0];
+      const finalApproverId =
+        approval.approverId ||
+        configuredApprover?.userId ||
+        (params.operator.id !== approval.drafterId ? params.operator.id : undefined);
+      const finalApproverName =
+        approval.approverName ||
+        configuredApprover?.displayName ||
+        params.operator.displayName;
+
+      return this.processDecision({
+        approvalId: approval.id,
+        decision: 'APPROVED',
+        approverId: finalApproverId,
+        approverName: finalApproverName,
+        finalStepOperatorName: params.operator.displayName,
+        comment: cleanComment || 'QMS-DMS 系统内置审批流第 7 步「宣贯确认」终审通过',
+        source: 'INTERNAL_WORKFLOW',
+        operator: params.operator,
+      });
+    }
+
+    // 5. 第 4 步「批准」记录最终批准人（供终审签发电子签名存证）
+    if (activeNode.stepKey === 'APPROVE') {
+      approval.approverId = params.operator.id;
+      approval.approverName = params.operator.displayName;
+    }
+
+    // 完成当前节点并推进至下一步
+    activeNode.status = 'DONE';
+    activeNode.completedAt = nowIso;
+    activeNode.completedByName = isAdminOverride
+      ? `${params.operator.displayName} (管理员代办)`
+      : activeNode.stepKey === 'COUNTERSIGN' && existingRecords.length > 1
+        ? existingRecords.map((r) => r.displayName).join('、')
+        : params.operator.displayName;
+    activeNode.comment = cleanComment;
+
+    let nextStepKey: ApprovalStepKey | null = null;
+    if (activeIdx + 1 < nodes.length) {
+      if (nodes[activeIdx + 1].status === 'PENDING') {
+        nodes[activeIdx + 1].status = 'IN_PROGRESS';
+      }
+      nextStepKey = nodes[activeIdx + 1].stepKey;
+    }
+
+    approval.workflowNodes = nodes;
+    approval.currentStepKey = nextStepKey;
+    const saved = await this.approvalRepo.save(approval);
+
+    if (nextStepKey) {
+      const nextNode = nodes.find((n) => n.stepKey === nextStepKey);
+      if (nextNode) {
+        this.notifyStepAssignees(saved, nextNode, params.operator, 'NEW_TASK').catch((err) =>
+          this.logger.warn(`Notify next internal step failed: ${err?.message}`),
+        );
+      }
+    }
+
+    await this.auditService.append({
+      operatorId: params.operator.id,
+      operatorName: params.operator.displayName,
+      operatorRoles: params.operator.roles,
+      action: AuditAction.FILE_UPDATED,
+      targetType: 'APPROVAL',
+      targetId: approval.fileId,
+      docNumber: approval.docNumber,
+      versionNo: approval.versionNo,
+      afterSummary: {
+        action: 'INTERNAL_APPROVAL_STEP_APPROVED',
+        approvalNo: approval.approvalNo,
+        completedStep: activeNode.stepName,
+        nextStepKey,
+        comment: cleanComment,
+        isAdminOverride,
+      },
+    });
+
+    return {
+      approval: saved,
+      completedStep: activeNode,
+      stepCompleted: true,
+      nextStepKey,
+    };
   }
 
   /**
@@ -502,6 +821,15 @@ export class ApprovalsService {
     approval.currentStepKey = nextStepKey;
     const saved = await this.approvalRepo.save(approval);
 
+    if (nextStepKey) {
+      const nextNode = nodes.find((n) => n.stepKey === nextStepKey);
+      if (nextNode) {
+        this.notifyStepAssignees(saved, nextNode, params.operator, 'NEW_TASK').catch((err) =>
+          this.logger.warn(`Notify next internal step failed: ${err?.message}`),
+        );
+      }
+    }
+
     await this.auditService.append({
       operatorId: params.operator.id,
       operatorName: params.operator.displayName,
@@ -564,7 +892,7 @@ export class ApprovalsService {
     finalStepOperatorName?: string;
     comment?: string;
     rawPayload?: Record<string, any>;
-    source: 'WEBHOOK_CALLBACK' | 'WECOM_CALLBACK' | 'MANUAL_REGISTER';
+    source: 'WEBHOOK_CALLBACK' | 'WECOM_CALLBACK' | 'MANUAL_REGISTER' | 'INTERNAL_WORKFLOW';
     operator: AuthUser;
     rejectedStepKey?: ApprovalStepKey;
   }) {
@@ -694,6 +1022,8 @@ export class ApprovalsService {
         });
         if (!lockedFile) throw new NotFoundException('关联文件不存在');
 
+        const isInternalFlow = lockedApproval.externalSystem === 'QMS_INTERNAL';
+
         // 同步 7 步工作流节点状态（第 7 步「宣贯确认」为终审，批准落锤时全部 7 步均标记为 DONE）
         if (Array.isArray(lockedApproval.workflowNodes) && lockedApproval.workflowNodes.length > 0) {
           const nodes = lockedApproval.workflowNodes.map((n) => ({ ...n }));
@@ -711,7 +1041,7 @@ export class ApprovalsService {
                         finalApproverName
                       : nodes[i].completedByName ||
                         nodes[i].assignees?.[0]?.displayName ||
-                        '企业审批系统';
+                        (isInternalFlow ? 'QMS-DMS 站内审批流' : '企业审批系统');
                 if (nodes[i].stepKey === 'TRAIN_CONFIRM' && params.comment) {
                   nodes[i].comment = params.comment;
                 }
@@ -726,7 +1056,8 @@ export class ApprovalsService {
               nodes[rejIdx].status = 'REJECTED';
               nodes[rejIdx].completedAt = decidedAt;
               nodes[rejIdx].completedByName = finalApproverName;
-              nodes[rejIdx].comment = params.comment || '外部审批驳回';
+              nodes[rejIdx].comment =
+                params.comment || (isInternalFlow ? '站内审批驳回' : '外部审批驳回');
             }
             lockedApproval.workflowNodes = nodes;
             lockedApproval.currentStepKey = null;
@@ -738,7 +1069,14 @@ export class ApprovalsService {
         lockedApproval.approverId = finalApproverId;
         lockedApproval.approverName = finalApproverName;
         lockedApproval.comment =
-          params.comment || (params.decision === 'APPROVED' ? '外部审批通过' : '外部审批驳回');
+          params.comment ||
+          (params.decision === 'APPROVED'
+            ? isInternalFlow
+              ? 'QMS-DMS 站内审批终审通过'
+              : '外部审批通过'
+            : isInternalFlow
+              ? 'QMS-DMS 站内审批驳回'
+              : '外部审批驳回');
         lockedApproval.signatureHash = signatureHash;
         lockedApproval.decidedAt = decidedAt;
         lockedApproval.rawCallbackPayload = {
@@ -828,6 +1166,15 @@ export class ApprovalsService {
       preGeneratedTrainings = tasks.length;
     }
 
+    if (savedApproval.externalSystem === 'QMS_INTERNAL') {
+      this.notifyOutcomeToDrafter(
+        savedApproval,
+        params.decision,
+        params.operator,
+        savedApproval.comment,
+      ).catch((err) => this.logger.warn(`Notify outcome to drafter failed: ${err?.message}`));
+    }
+
     return {
       approval: savedApproval,
       version: savedVersion,
@@ -838,15 +1185,182 @@ export class ApprovalsService {
   }
 
   /**
-   * 校验外部 Webhook 回调 HMAC 签名
+   * 站内/外部审批节点待办自动推送助手（企微应用消息 + 群机器人；未配置通道时静默记录回执，不阻断业务）
    */
-  verifyWebhookRequest(rawPayload: string, signature?: string) {
+  private async notifyStepAssignees(
+    approval: Approval,
+    node: ApprovalWorkflowNode,
+    operator: AuthUser,
+    kind: 'NEW_TASK' | 'NUDGE',
+  ) {
+    const signedIds = new Set(
+      (node.signRecords || [])
+        .filter((r) => r.decision === 'APPROVED')
+        .map((r) => r.userId),
+    );
+    const pending = (node.assignees || []).filter((a) => !signedIds.has(a.userId));
+    const targets = pending.length ? pending : node.assignees || [];
+    const recipientNames = targets.map((t) => t.displayName).join('、') || '指定审批人';
+    const wecomIds = targets.map((t) => t.wecomUserId || '').filter(Boolean);
+    const prefix = kind === 'NUDGE' ? '【审批催办】' : '【待您审批】';
+    const modeText = approval.externalSystem === 'QMS_INTERNAL' ? 'QMS-DMS 站内审批流' : '企业 OA 审批流';
+    const title = `${prefix}${approval.docNumber} (${approval.versionNo}) - ${node.stepName}`;
+    const markdown = [
+      `> **受控文件**：${approval.docNumber} · ${approval.docTitle} (${approval.versionNo})`,
+      `> **审批模式**：${modeText}（单号：${approval.externalApprovalNo}）`,
+      `> **当前节点**：${node.stepName}`,
+      `> **待签批人**：${recipientNames}`,
+      `> **起草人 / 发起人**：${approval.drafterName}`,
+      kind === 'NUDGE'
+        ? `> **催办人**：${operator.displayName}（请尽快登录 QMS-DMS「审批状态查询」完成签批）`
+        : `> 请登录 QMS-DMS「审批状态查询」或对应文件详情页完成在线签批。`,
+    ].join('\n');
+
+    const receipt = await this.notificationsService.dispatchAlert({
+      eventType: kind === 'NUDGE' ? 'APPROVAL_STEP_NUDGE' : 'APPROVAL_STEP_ASSIGNED',
+      title,
+      markdown,
+      targetWecomUserIds: wecomIds,
+      operator,
+      writeAudit: kind === 'NUDGE',
+    });
+
+    return {
+      recipients: recipientNames,
+      stepName: node.stepName,
+      messageText: `${title}\n${markdown.replace(/^> /gm, '')}`,
+      ...receipt,
+    };
+  }
+
+  private async notifyOutcomeToDrafter(
+    approval: Approval,
+    decision: 'APPROVED' | 'REJECTED',
+    operator: AuthUser,
+    comment?: string,
+  ) {
+    const drafter = await this.userRepo.findOne({ where: { id: approval.drafterId } });
+    const title =
+      decision === 'APPROVED'
+        ? `【审批已通过】${approval.docNumber} (${approval.versionNo})`
+        : `【审批已驳回】${approval.docNumber} (${approval.versionNo})`;
+    const markdown = [
+      `> **受控文件**：${approval.docNumber} · ${approval.docTitle} (${approval.versionNo})`,
+      `> **流程单号**：${approval.externalApprovalNo}`,
+      `> **最终结论**：${decision === 'APPROVED' ? '已终审批准（可由文控发布生效）' : '已驳回退回草稿'}`,
+      `> **处理人**：${operator.displayName}`,
+      comment ? `> **审批意见**：${comment}` : '',
+    ]
+      .filter(Boolean)
+      .join('\n');
+
+    await this.notificationsService.dispatchAlert({
+      eventType: decision === 'APPROVED' ? 'APPROVAL_FINAL_APPROVED' : 'APPROVAL_REJECTED',
+      title,
+      markdown,
+      targetWecomUserIds: drafter?.wecomUserId ? [drafter.wecomUserId] : [],
+      operator,
+      writeAudit: false,
+    });
+  }
+
+  /**
+   * 一键催办当前进行中的审批节点待办人员
+   */
+  async nudgeApproval(approvalId: string, operator: AuthUser) {
+    const isAuditorOnly =
+      operator.roles.includes(RoleCode.AUDITOR) && operator.roles.length === 1;
+    if (isAuditorOnly) {
+      throw new ForbiddenException('外审员为只读权限，禁止发送催办');
+    }
+    const approval = await this.approvalRepo.findOne({ where: { id: approvalId } });
+    if (!approval) throw new NotFoundException('未找到匹配的审批流程单');
+    if (approval.status !== ApprovalStatus.PENDING) {
+      throw new BadRequestException('该审批单已完结，无需催办');
+    }
+    const activeNode = (approval.workflowNodes || []).find((n) => n.status === 'IN_PROGRESS');
+    if (!activeNode) {
+      throw new BadRequestException('当前无进行中的待签批步骤');
+    }
+
+    const res = await this.notifyStepAssignees(approval, activeNode, operator, 'NUDGE');
+    await this.auditService.append({
+      operatorId: operator.id,
+      operatorName: operator.displayName,
+      operatorRoles: operator.roles,
+      action: AuditAction.FILE_UPDATED,
+      targetType: 'APPROVAL',
+      targetId: approval.fileId,
+      docNumber: approval.docNumber,
+      versionNo: approval.versionNo,
+      afterSummary: {
+        action: 'APPROVAL_NUDGE_SENT',
+        approvalNo: approval.approvalNo,
+        stepName: activeNode.stepName,
+        recipients: res.recipients,
+        mode: res.mode,
+      },
+    });
+    return res;
+  }
+
+  /**
+   * 发起人 / 管理员主动撤回审批中单据，原子回退主文件及合并四阶表单至草稿态
+   */
+  async withdrawApproval(params: {
+    approvalId: string;
+    reason?: string;
+    operator: AuthUser;
+  }) {
+    const isAuditorOnly =
+      params.operator.roles.includes(RoleCode.AUDITOR) && params.operator.roles.length === 1;
+    if (isAuditorOnly) {
+      throw new ForbiddenException('外审员为只读权限，禁止撤回审批');
+    }
+    const approval = await this.approvalRepo.findOne({ where: { id: params.approvalId } });
+    if (!approval) throw new NotFoundException('未找到匹配的审批流程单');
+    if (approval.status !== ApprovalStatus.PENDING) {
+      throw new BadRequestException(`审批单 ${approval.approvalNo} 已完结，无法撤回`);
+    }
+
+    const canWithdraw =
+      approval.drafterId === params.operator.id ||
+      params.operator.roles.includes(RoleCode.ADMIN) ||
+      params.operator.roles.includes(RoleCode.DOC_CONTROLLER);
+    if (!canWithdraw) {
+      throw new ForbiddenException('仅起草人本人、文控员或系统管理员可撤回审批中的单据');
+    }
+
+    const activeNode = (approval.workflowNodes || []).find((n) => n.status === 'IN_PROGRESS');
+    const cleanReason = (params.reason || '').trim() || '发起人主动撤回修改内容';
+
+    return this.processDecision({
+      approvalId: approval.id,
+      decision: 'REJECTED',
+      approverId: params.operator.id,
+      approverName: params.operator.displayName,
+      comment: `【主动撤回】${cleanReason}`,
+      source: approval.externalSystem === 'QMS_INTERNAL' ? 'INTERNAL_WORKFLOW' : 'MANUAL_REGISTER',
+      operator: params.operator,
+      rejectedStepKey: activeNode?.stepKey,
+    });
+  }
+
+  /**
+   * 校验外部 Webhook 回调 HMAC 签名（同时联动环境变量 ALLOW_UNSIGNED_WEBHOOK_DEMO 与后台参数 webhook_strict_hmac）
+   */
+  async verifyWebhookRequest(rawPayload: string, signature?: string) {
     const secret =
       this.config.get<string>('APPROVAL_WEBHOOK_SECRET') || 'qms-webhook-secret-2026';
-    const allowUnsigned = this.config.get<string>('ALLOW_UNSIGNED_WEBHOOK_DEMO') !== 'false';
+    const envRequireHmac = this.config.get<string>('ALLOW_UNSIGNED_WEBHOOK_DEMO') === 'false';
+    const settingStrictHmac =
+      (await this.settingsService.getRawValue('webhook_strict_hmac')).trim() === 'true';
+    const requireStrictHmac =
+      process.env.NODE_ENV === 'production' || envRequireHmac || settingStrictHmac;
+
     if (!signature) {
-      if (allowUnsigned) return true;
-      throw new UnauthorizedException('缺少 X-QMS-Signature 签名头');
+      if (!requireStrictHmac) return true;
+      throw new UnauthorizedException('缺少 X-QMS-Signature 签名头（已启用强制 HMAC 验签）');
     }
     const ok = verifyHmacSignature(rawPayload, signature, secret);
     if (!ok) {

@@ -1,15 +1,31 @@
 <template>
   <el-dialog
     :model-value="visible"
-    title="配置 7 步审批流与培训对象 → 推送企业内部审批系统"
+    :title="
+      isInternalMode
+        ? '配置 7 步审批流与培训对象 → 启动 QMS-DMS 站内审批'
+        : '配置 7 步审批流与培训对象 → 推送企业内部审批系统'
+    "
     width="860px"
     top="4vh"
     append-to-body
     @update:model-value="$emit('update:visible', $event)"
   >
     <div class="space-y-4 max-h-[74vh] overflow-y-auto pr-1">
-      <div class="rounded-lg bg-sky-50 border border-sky-200 px-3.5 py-2.5 text-xs text-sky-950 leading-5">
-        <strong>审批协同说明：</strong>在本系统配置好 7 步标准审批流人员与培训对象后，提交将先自动校验模板必填章节，随后把审批路线（含合并的四阶表单）推送至企业内部审批系统执行签批，审批进度与结果自动同步回本系统状态机。
+      <div
+        class="rounded-lg border px-3.5 py-2.5 text-xs leading-5"
+        :class="
+          isInternalMode
+            ? 'bg-indigo-50 border-indigo-200 text-indigo-950'
+            : 'bg-sky-50 border-sky-200 text-sky-950'
+        "
+      >
+        <template v-if="isInternalMode">
+          <strong>当前模式：QMS-DMS 系统内置审批流</strong> — 提交后将先自动校验模板必填章节，随后立即在站内启动 7 步审批流（含合并的四阶表单），各节点指定人员直接在「审批状态查询」台账或文件详情页逐级签批，实时记录电子签名哈希。
+        </template>
+        <template v-else>
+          <strong>当前模式：企业 OA 外部打通</strong> — 在本系统配置好 7 步标准审批流人员与培训对象后，提交将先自动校验模板必填章节，随后把审批路线（含合并的四阶表单）推送至企业内部审批系统执行签批，审批进度与结果自动同步回本系统台账。
+        </template>
       </div>
 
       <!-- 1. 7 步标准企业审批流人员设置 -->
@@ -185,20 +201,31 @@
         </div>
       </div>
 
-      <!-- 4. 企业内部审批系统推送参数 -->
+      <!-- 4. 审批通道与本次提交说明（自动适配站内内置审批流 / 企业 OA 外部打通） -->
       <div class="rounded-xl border border-slate-200 bg-white p-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <div>
-          <div class="text-[11px] text-slate-500 mb-1">推送目标审批系统</div>
-          <el-select v-model="externalSystem" size="small" style="width: 100%">
-            <el-option label="企业内部 OA 审批系统 (EXTERNAL_OA_WEBHOOK)" value="EXTERNAL_OA_WEBHOOK" />
-            <el-option label="企业微信审批 (WECOM_APPROVAL)" value="WECOM_APPROVAL" />
-            <el-option label="过渡手工桥接 (MANUAL_BRIDGE)" value="MANUAL_BRIDGE" />
-          </el-select>
-        </div>
-        <div>
-          <div class="text-[11px] text-slate-500 mb-1">外部审批单号（留空自动生成并随推送回填）</div>
-          <el-input v-model="externalApprovalNo" size="small" placeholder="留空自动分配 OA-YYYYMMDD-XXXX" />
-        </div>
+        <template v-if="isInternalMode">
+          <div class="sm:col-span-2 rounded-lg bg-indigo-50/70 border border-indigo-200 px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded bg-indigo-600 text-white text-[10px] font-semibold">QMS-DMS 内置引擎</span>
+              <span class="font-medium text-indigo-950">无需外部 OA，提交后自动生成站内流程号 <code class="font-mono">INT-YYYYMMDD-XXXX</code> 并推送至各节点待办</span>
+            </div>
+            <span class="text-[11px] text-indigo-700">可在「系统运维 → 基本参数设定」切换模式</span>
+          </div>
+        </template>
+        <template v-else>
+          <div>
+            <div class="text-[11px] text-slate-500 mb-1">推送目标审批系统</div>
+            <el-select v-model="externalSystem" size="small" style="width: 100%">
+              <el-option label="企业内部 OA 审批系统 (EXTERNAL_OA_WEBHOOK)" value="EXTERNAL_OA_WEBHOOK" />
+              <el-option label="企业微信审批 (WECOM_APPROVAL)" value="WECOM_APPROVAL" />
+              <el-option label="过渡手工桥接 (MANUAL_BRIDGE)" value="MANUAL_BRIDGE" />
+            </el-select>
+          </div>
+          <div>
+            <div class="text-[11px] text-slate-500 mb-1">外部审批单号（留空自动生成并随推送回填）</div>
+            <el-input v-model="externalApprovalNo" size="small" placeholder="留空自动分配 OA-YYYYMMDD-XXXX" />
+          </div>
+        </template>
         <div class="sm:col-span-2">
           <div class="text-[11px] text-slate-500 mb-1">本次提交/变更说明</div>
           <el-input v-model="changeSummary" type="textarea" :rows="2" placeholder="简述本次新建或升版的主要变更内容…" />
@@ -214,7 +241,7 @@
         <div class="flex items-center gap-2">
           <el-button @click="$emit('update:visible', false)">取消</el-button>
           <el-button type="primary" :loading="submitting" @click="onSubmit">
-            校验格式并推送至企业审批系统
+            {{ isInternalMode ? '校验格式并启动站内审批' : '校验格式并推送至企业审批系统' }}
           </el-button>
         </div>
       </div>
@@ -225,6 +252,10 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue';
 import { ElMessage } from 'element-plus';
+import { useCockpitStore } from '../stores/cockpit';
+
+const cockpit = useCockpitStore();
+const isInternalMode = computed(() => cockpit.approvalWorkflowMode === 'INTERNAL_QMS');
 
 const props = defineProps<{
   visible: boolean;
@@ -362,6 +393,7 @@ function initDefaults() {
     : [];
   requireTrainingBeforeEffective.value = Boolean(props.file?.requireTrainingBeforeEffective);
   requireTrainingExam.value = Boolean(props.file?.requireTrainingExam);
+  externalSystem.value = cockpit.defaultApprovalSystem || 'EXTERNAL_OA_WEBHOOK';
   externalApprovalNo.value = '';
   changeSummary.value = props.version?.changeSummary || '';
 }
@@ -384,8 +416,8 @@ function onSubmit() {
     return;
   }
   emit('submit', {
-    externalSystem: externalSystem.value,
-    externalApprovalNo: externalApprovalNo.value.trim() || undefined,
+    externalSystem: isInternalMode.value ? 'QMS_INTERNAL' : externalSystem.value,
+    externalApprovalNo: isInternalMode.value ? undefined : externalApprovalNo.value.trim() || undefined,
     changeSummary: changeSummary.value.trim() || undefined,
     workflowSteps: {
       START: steps.START,

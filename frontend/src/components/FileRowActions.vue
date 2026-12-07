@@ -1,9 +1,9 @@
 <template>
-  <div class="inline-flex items-center gap-1.5 flex-wrap" @click.stop>
+  <div class="inline-flex items-center gap-1.5 flex-wrap py-0.5" @click.stop>
     <!-- 1. 统一主操作入口（口径在侧边栏过程清单与体系文件台账 100% 一致） -->
     <button
       type="button"
-      class="h-6 px-2 rounded text-[11px] font-medium transition"
+      class="h-6 px-2 rounded text-[11px] leading-none font-medium inline-flex items-center justify-center transition"
       :class="primaryBtnClass"
       @click="openPrimary"
     >
@@ -15,7 +15,7 @@
     <button
       v-if="row.status === 'DRAFT' && canManage"
       type="button"
-      class="h-6 px-2 rounded text-[11px] font-medium text-rose-600 ring-1 ring-rose-200 hover:bg-rose-50 transition"
+      class="h-6 px-2 rounded text-[11px] leading-none font-medium inline-flex items-center justify-center bg-white text-rose-600 border border-rose-200 hover:bg-rose-50 transition"
       :disabled="busy"
       @click="onDeleteDraft"
     >
@@ -26,7 +26,7 @@
     <button
       v-if="row.status === 'APPROVED' && canRelease"
       type="button"
-      class="h-6 px-2 rounded text-[11px] font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition disabled:opacity-50"
+      class="h-6 px-2 rounded text-[11px] leading-none font-semibold inline-flex items-center justify-center bg-emerald-600 hover:bg-emerald-700 text-white border border-emerald-600 transition disabled:opacity-50"
       :disabled="busy"
       @click="onMakeEffective"
     >
@@ -37,7 +37,7 @@
     <button
       v-if="row.status === 'EFFECTIVE' && isReviewAlert && canManage"
       type="button"
-      class="h-6 px-2 rounded text-[11px] font-medium text-emerald-700 ring-1 ring-emerald-200 hover:bg-emerald-50 transition"
+      class="h-6 px-2 rounded text-[11px] leading-none font-medium inline-flex items-center justify-center bg-white text-emerald-700 border border-emerald-200 hover:bg-emerald-50 transition"
       :disabled="busy"
       @click="onConfirmReview"
     >
@@ -48,7 +48,7 @@
     <button
       v-if="row.status === 'EFFECTIVE' && canManage && !row.hasActiveRevision"
       type="button"
-      class="h-6 px-2 rounded text-[11px] font-medium text-sky-700 ring-1 ring-sky-200 hover:bg-sky-50 transition"
+      class="h-6 px-2 rounded text-[11px] leading-none font-medium inline-flex items-center justify-center bg-white text-sky-700 border border-sky-200 hover:bg-sky-50 transition"
       :disabled="busy"
       @click="onRevise"
     >
@@ -57,7 +57,7 @@
     <button
       v-else-if="row.status === 'EFFECTIVE' && canManage && row.hasActiveRevision"
       type="button"
-      class="h-6 px-2 rounded text-[11px] font-medium text-amber-800 bg-amber-50 ring-1 ring-amber-200 hover:bg-amber-100 transition"
+      class="h-6 px-2 rounded text-[11px] leading-none font-medium inline-flex items-center justify-center text-amber-800 bg-amber-50 border border-amber-200 hover:bg-amber-100 transition"
       @click="openDetail()"
     >
       编辑修订
@@ -67,7 +67,7 @@
     <el-dropdown trigger="click" @command="onMoreCommand">
       <button
         type="button"
-        class="h-6 px-1.5 rounded text-[11px] font-medium text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50 inline-flex items-center gap-0.5 transition"
+        class="h-6 px-1.5 rounded text-[11px] leading-none font-medium bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 inline-flex items-center gap-0.5 transition"
       >
         <span>更多</span>
         <span class="text-[9px]">▾</span>
@@ -147,12 +147,12 @@ const primaryLabel = computed(() => {
 
 const primaryBtnClass = computed(() => {
   if (props.row.status === 'DRAFT' && canManage.value) {
-    return 'bg-sky-600 hover:bg-sky-700 text-white';
+    return 'bg-sky-600 hover:bg-sky-700 text-white border border-sky-600';
   }
   if (props.row.status === 'IN_REVIEW') {
-    return 'bg-amber-50 text-amber-800 ring-1 ring-amber-300 hover:bg-amber-100';
+    return 'bg-amber-50 text-amber-800 border border-amber-300 hover:bg-amber-100';
   }
-  return 'bg-white text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50';
+  return 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-50';
 });
 
 function openDetail(tab?: string) {

@@ -189,16 +189,30 @@ export class FilesLifecycleService {
       }
     }
 
+    const rawMode = (await this.settingsService.getRawValue('approval_workflow_mode')).trim();
+    const workflowMode: 'INTERNAL_QMS' | 'EXTERNAL_OA' =
+      rawMode === 'INTERNAL_QMS' ? 'INTERNAL_QMS' : 'EXTERNAL_OA';
+    const defaultExternalSys =
+      (await this.settingsService.getRawValue('default_approval_system')).trim() ||
+      'EXTERNAL_OA_WEBHOOK';
+
+    const dateTag = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+    const rand4 = Math.floor(1000 + Math.random() * 9000);
     const extNo =
-      dto.externalApprovalNo?.trim() ||
-      `OA-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}-${Math.floor(1000 + Math.random() * 9000)}`;
+      workflowMode === 'INTERNAL_QMS'
+        ? `INT-${dateTag}-${rand4}`
+        : dto.externalApprovalNo?.trim() || `OA-${dateTag}-${rand4}`;
 
     // 先构建并校验 7 步审批流（含 SoD 批准人拦截），校验通过后再推进状态机
     const approval = await this.approvalsService.createExternalLink({
       file,
       version,
       externalApprovalNo: extNo,
-      externalSystem: dto.externalSystem || 'EXTERNAL_OA_WEBHOOK',
+      externalSystem:
+        workflowMode === 'INTERNAL_QMS'
+          ? 'QMS_INTERNAL'
+          : dto.externalSystem || defaultExternalSys,
+      workflowMode,
       submitter: user,
       workflowSteps: dto.workflowSteps,
       bundledItems: bundledTargets.map((b) => ({

@@ -20,20 +20,29 @@
       <div class="rounded-xl border border-slate-200 bg-white p-3.5 mb-3 shadow-sm">
         <el-steps :active="stepIndex" finish-status="success" simple>
           <el-step title="1. 草稿 (套模板)" />
-          <el-step title="2. 评审中 (外部审批流)" />
+          <el-step
+            :title="
+              pendingApprovalForSelected?.externalSystem === 'QMS_INTERNAL' ||
+              (!pendingApprovalForSelected && cockpit.approvalWorkflowMode === 'INTERNAL_QMS')
+                ? '2. 评审中 (站内审批流)'
+                : '2. 评审中 (外部审批流)'
+            "
+          />
           <el-step title="3. 已批准 (电子签名存证)" />
           <el-step title="4. 已生效 (只读锁定 + 培训)" />
           <el-step title="5. 修订升版 / 作废归档" />
         </el-steps>
       </div>
 
-      <!-- 详情页状态与核心编辑操作条（草稿仅保留「保存草稿」和「提交外部审批」，宏观操作统一在外部列表操作栏完成） -->
+      <!-- 详情页状态与核心编辑操作条（草稿仅保留「保存草稿」和「提交审批」，宏观操作统一在外部列表操作栏完成） -->
       <div
-        v-if="selectedVersion && auth.canManageDocs && !auth.isAuditorOnly"
+        v-if="selectedVersion && (auth.canManageDocs || isPendingInternalApprover) && !auth.isAuditorOnly"
         class="mb-4 rounded-xl border px-4 py-3 flex flex-wrap items-center justify-between gap-3"
         :class="
           selectedVersion.status === 'IN_REVIEW'
-            ? 'bg-amber-50 border-amber-200 text-amber-950'
+            ? pendingApprovalForSelected?.externalSystem === 'QMS_INTERNAL'
+              ? 'bg-indigo-50 border-indigo-200 text-indigo-950'
+              : 'bg-amber-50 border-amber-200 text-amber-950'
             : selectedVersion.status === 'APPROVED'
               ? 'bg-emerald-50 border-emerald-200 text-emerald-950'
               : detail.reviewAlert === 'OVERDUE'
@@ -43,11 +52,13 @@
                   : 'bg-sky-50 border-sky-200 text-sky-950'
         "
       >
-        <template v-if="selectedVersion.status === 'DRAFT'">
+        <template v-if="selectedVersion.status === 'DRAFT' && auth.canManageDocs">
           <div class="text-xs flex items-center gap-2 flex-wrap">
             <span>
               <strong>草稿编辑模式：</strong>
-              完成正文编写并核对模板必填章节后提交外部审批（支持 Ctrl/Cmd+S 快捷保存）。
+              完成正文编写并核对模板必填章节后{{
+                cockpit.approvalWorkflowMode === 'INTERNAL_QMS' ? '提交站内审批' : '提交外部审批'
+              }}（支持 Ctrl/Cmd+S 快捷保存）。
             </span>
             <span
               v-if="hasUnsavedDraft"
@@ -58,20 +69,61 @@
           </div>
           <div class="flex gap-2">
             <button type="button" :disabled="savingDraft" class="h-8 px-3 rounded-md bg-white ring-1 ring-slate-200 hover:bg-slate-50 text-xs font-medium text-slate-700 disabled:opacity-50" @click="saveDraftContent">{{ savingDraft ? '保存中…' : '保存草稿' }}</button>
-            <button type="button" class="h-8 px-3.5 rounded-md bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold" @click="submitReviewVisible = true">提交外部审批 →</button>
+            <button type="button" class="h-8 px-3.5 rounded-md bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold" @click="submitReviewVisible = true">
+              {{ cockpit.approvalWorkflowMode === 'INTERNAL_QMS' ? '提交站内审批 →' : '提交外部审批 →' }}
+            </button>
           </div>
         </template>
 
         <template v-else-if="selectedVersion.status === 'IN_REVIEW' && pendingApprovalForSelected">
-          <div class="text-xs">
-            <strong>外部审批进行中：</strong>
-            已关联外部审批单 <code class="font-mono font-semibold">{{ pendingApprovalForSelected.externalApprovalNo }}</code>（起草人：{{ pendingApprovalForSelected.drafterName }}，批准人不得为同一人；可在下方「7步审批流与签名存证」逐节点同步进度）。
-          </div>
-          <div class="flex gap-2 flex-wrap">
-            <button type="button" class="h-8 px-3 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold" @click="openInlineApprove('APPROVED')">当页登记审批通过</button>
-            <button type="button" class="h-8 px-3 rounded-md bg-white ring-1 ring-rose-300 text-rose-700 hover:bg-rose-50 text-xs font-medium" @click="openInlineApprove('REJECTED')">登记驳回</button>
-            <button type="button" class="h-8 px-3 rounded-md bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium" @click="simulateInlineWebhook">模拟企微回调通过</button>
-          </div>
+          <!-- QMS-DMS 站内内置审批流进行中横幅 -->
+          <template v-if="pendingApprovalForSelected.externalSystem === 'QMS_INTERNAL'">
+            <div class="text-xs">
+              <strong>QMS-DMS 站内审批进行中：</strong>
+              站内流程号 <code class="font-mono font-semibold">{{ pendingApprovalForSelected.externalApprovalNo }}</code>
+              <span v-if="pendingInternalActiveNode">
+                · 当前节点「<strong>{{ pendingInternalActiveNode.stepName }}</strong>」
+              </span>
+              （起草人：{{ pendingApprovalForSelected.drafterName }}；所有签批进度实时同步至「审批状态查询」台账）。
+            </div>
+            <div class="flex gap-2 flex-wrap">
+              <button
+                type="button"
+                class="h-8 px-3 rounded-md bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold"
+                @click="activeTab = 'approvals'"
+              >
+                前往 7 步审批流签批 →
+              </button>
+              <button
+                type="button"
+                class="h-8 px-3 rounded-md bg-white border border-amber-300 text-amber-800 hover:bg-amber-50 text-xs font-medium"
+                @click="nudgePendingApproval"
+              >
+                催办当前节点
+              </button>
+              <button
+                v-if="canWithdrawPendingApproval"
+                type="button"
+                class="h-8 px-3 rounded-md bg-white border border-rose-300 text-rose-700 hover:bg-rose-50 text-xs font-medium"
+                @click="withdrawPendingApproval"
+              >
+                撤回至草稿
+              </button>
+            </div>
+          </template>
+          <!-- 企业 OA 外部打通进行中横幅 -->
+          <template v-else-if="auth.canManageDocs">
+            <div class="text-xs">
+              <strong>外部审批进行中：</strong>
+              已关联外部审批单 <code class="font-mono font-semibold">{{ pendingApprovalForSelected.externalApprovalNo }}</code>（起草人：{{ pendingApprovalForSelected.drafterName }}，批准人不得为同一人；可在下方「7步审批流与签名存证」逐节点同步进度）。
+            </div>
+            <div class="flex gap-2 flex-wrap">
+              <button type="button" class="h-8 px-3 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold" @click="openInlineApprove('APPROVED')">当页登记审批通过</button>
+              <button type="button" class="h-8 px-3 rounded-md bg-white border border-rose-300 text-rose-700 hover:bg-rose-50 text-xs font-medium" @click="openInlineApprove('REJECTED')">登记驳回</button>
+              <button v-if="canWithdrawPendingApproval" type="button" class="h-8 px-3 rounded-md bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 text-xs font-medium" @click="withdrawPendingApproval">撤回至草稿</button>
+              <button type="button" class="h-8 px-3 rounded-md bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium" @click="simulateInlineWebhook">模拟企微回调通过</button>
+            </div>
+          </template>
         </template>
 
         <template v-else-if="selectedVersion.status === 'APPROVED'">
@@ -176,12 +228,8 @@
               </el-select>
             </div>
 
-            <div style="display: flex; gap: 8px; flex-wrap: wrap" v-if="selectedVersion">
-              <button
-                type="button"
-                class="h-8 px-2.5 rounded-md bg-white ring-1 ring-slate-200 hover:bg-slate-50 text-xs font-medium text-slate-700"
-                @click="exportVersionDocx"
-              >导出受控 Word (.docx)</button>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center" v-if="selectedVersion">
+              <el-button size="small" @click="exportVersionDocx">导出受控文件</el-button>
 
               <el-button
                 v-if="selectedVersion.storageKey"
@@ -329,10 +377,10 @@
           />
         </el-tab-pane>
 
-        <!-- Tab 3: 7 步企业审批流与电子签名存证 -->
-        <el-tab-pane v-if="!auth.isEmployeeOnly" label="7步审批流与签名存证" name="approvals">
+        <!-- Tab 3: 7 步审批流与电子签名存证（支持站内审批与企业 OA 同步；被指派为站内审批人的普通员工亦可查看并签批） -->
+        <el-tab-pane v-if="!auth.isEmployeeOnly || isPendingInternalApprover" label="7步审批流与签名存证" name="approvals">
           <div v-if="!detail.approvals?.length" class="py-10 text-center text-xs text-slate-400">
-            暂无审批流记录（在草稿状态点击「提交外部审批」配置 7 步审批人员后将推送至企业审批系统并在此实时同步进度）。
+            暂无审批流记录（在草稿状态点击「{{ cockpit.approvalWorkflowMode === 'INTERNAL_QMS' ? '提交站内审批' : '提交外部审批' }}」配置 7 步审批人员后将在此实时显示与同步进度）。
           </div>
           <div v-else class="space-y-4">
             <ApprovalWorkflowTimeline
@@ -340,7 +388,7 @@
               :key="ap.id"
               :approval="ap"
               :can-sync="auth.canManageDocs && !auth.isAuditorOnly"
-              @synced="loadDetail"
+              @synced="onWorkflowSynced"
             />
           </div>
         </el-tab-pane>
@@ -721,6 +769,72 @@ async function simulateInlineWebhook() {
   await Promise.all([loadDetail(), cockpit.refreshAll()]);
 }
 
+const pendingInternalActiveNode = computed(() => {
+  const ap = pendingApprovalForSelected.value;
+  if (!ap || ap.externalSystem !== 'QMS_INTERNAL') return null;
+  return (ap.workflowNodes || []).find((n: any) => n.status === 'IN_PROGRESS') || null;
+});
+
+const isPendingInternalApprover = computed(() => {
+  const uid = auth.user?.id;
+  if (!uid || !detail.value?.approvals?.length) return false;
+  return detail.value.approvals.some(
+    (ap: any) =>
+      ap.externalSystem === 'QMS_INTERNAL' &&
+      (ap.workflowNodes || []).some((n: any) =>
+        (n.assignees || []).some((a: any) => a.userId === uid),
+      ),
+  );
+});
+
+const canWithdrawPendingApproval = computed(() => {
+  const ap = pendingApprovalForSelected.value;
+  if (!ap || !auth.user || auth.isAuditorOnly) return false;
+  return (
+    ap.drafterId === auth.user.id ||
+    auth.user.roles?.includes('ADMIN') ||
+    auth.user.roles?.includes('DOC_CONTROLLER')
+  );
+});
+
+async function nudgePendingApproval() {
+  const ap = pendingApprovalForSelected.value;
+  if (!ap) return;
+  const res: any = await api.post(`/approvals/${ap.id}/nudge`);
+  const channelTip = res?.deliveredChannels?.length
+    ? `（已通过 ${res.deliveredChannels.join('/')} 实时送达）`
+    : '（已记录催办提醒与审计追踪）';
+  ElMessage.success(`已向「${res?.stepName || '当前节点'}」待办人 ${res?.recipients || ''} 发送催办${channelTip}`);
+}
+
+async function withdrawPendingApproval() {
+  const ap = pendingApprovalForSelected.value;
+  if (!ap) return;
+  let reason = '';
+  try {
+    const res: any = await ElMessageBox.prompt(
+      '撤回后当前审批流程将立即终止，主文件及合并审批的四阶表单将回退至草稿状态供重新编辑。请输入撤回原因（选填）：',
+      '撤回审批至草稿',
+      {
+        confirmButtonText: '确认撤回',
+        cancelButtonText: '取消',
+        inputPlaceholder: '例如：补充工艺参数后重新提交审批',
+      },
+    );
+    reason = (res?.value || '').trim();
+  } catch {
+    return;
+  }
+  await api.post(`/approvals/${ap.id}/withdraw`, { reason: reason || undefined });
+  ElMessage.success('已撤回审批单，文件已恢复草稿编辑状态');
+  activeTab.value = 'content';
+  await Promise.all([loadDetail(), cockpit.refreshAll()]);
+}
+
+async function onWorkflowSynced() {
+  await Promise.all([loadDetail(), cockpit.refreshAll()]);
+}
+
 const hasUnsavedDraft = ref(false);
 const savingDraft = ref(false);
 
@@ -1022,8 +1136,11 @@ async function onSubmitForReview(payload: any) {
     const bundledTip = res.bundledFormsCount
       ? `（含合并审批的 ${res.bundledFormsCount} 份附带四阶表单）`
       : '';
+    const isInternalCreated = res.approval?.externalSystem === 'QMS_INTERNAL';
     ElMessage.success(
-      `已推送至企业内部审批系统${bundledTip}！外部审批单号：${res.approval.externalApprovalNo}`,
+      isInternalCreated
+        ? `已启动 QMS-DMS 站内 7 步审批流${bundledTip}！站内流程号：${res.approval.externalApprovalNo}`
+        : `已推送至企业内部审批系统${bundledTip}！外部审批单号：${res.approval.externalApprovalNo}`,
     );
     activeTab.value = 'approvals';
     await Promise.all([loadDetail(), cockpit.refreshAll()]);

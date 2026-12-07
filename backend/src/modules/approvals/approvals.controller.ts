@@ -4,14 +4,16 @@ import { ApprovalsService } from './approvals.service';
 import { CurrentUser, Public, Roles, AuthUser } from '../../common/decorators';
 import { ApprovalStatus, RoleCode } from '../../common/enums';
 import {
+  InternalApprovalActionDto,
   ManualRegisterApprovalDto,
   SyncWorkflowStepDto,
   WebhookCallbackDto,
   WebhookSyncStepDto,
   WecomWebhookDto,
+  WithdrawApprovalDto,
 } from './dto/approval.dto';
 
-@ApiTags('外部审批同步与回调桥接')
+@ApiTags('双模式审批流（系统内置 / 企业 OA 回调）')
 @Controller('approvals')
 export class ApprovalsController {
   constructor(private readonly approvalsService: ApprovalsService) {}
@@ -21,8 +23,54 @@ export class ApprovalsController {
   list(
     @Query('status') status?: ApprovalStatus,
     @Query('fileId') fileId?: string,
+    @Query('mode') mode?: 'INTERNAL_QMS' | 'EXTERNAL_OA',
   ) {
-    return this.approvalsService.list({ status, fileId });
+    return this.approvalsService.list({ status, fileId, mode });
+  }
+
+  /**
+   * QMS-DMS 系统内置审批流：当前节点审批人在线签批（同意 / 驳回），实时同步至审批状态台账与文件状态机
+   */
+  @ApiBearerAuth()
+  @Post(':id/internal-action')
+  internalAction(
+    @Param('id') id: string,
+    @Body() body: InternalApprovalActionDto,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.approvalsService.handleInternalAction({
+      approvalId: id,
+      decision: body.decision,
+      stepKey: body.stepKey,
+      comment: body.comment,
+      operator: user,
+    });
+  }
+
+  /**
+   * 发起人 / 管理员主动撤回审批中单据至草稿态（支持站内及在途审批单，写入不可篡改审计追踪）
+   */
+  @ApiBearerAuth()
+  @Post(':id/withdraw')
+  withdraw(
+    @Param('id') id: string,
+    @Body() body: WithdrawApprovalDto,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.approvalsService.withdrawApproval({
+      approvalId: id,
+      reason: body?.reason,
+      operator: user,
+    });
+  }
+
+  /**
+   * 一键催办当前进行中节点的待签批人员（通过企微应用/群机器人推送并记录审计追踪）
+   */
+  @ApiBearerAuth()
+  @Post(':id/nudge')
+  nudge(@Param('id') id: string, @CurrentUser() user: AuthUser) {
+    return this.approvalsService.nudgeApproval(id, user);
   }
 
   /**
@@ -30,13 +78,13 @@ export class ApprovalsController {
    */
   @Public()
   @Post('webhook/sync-step')
-  webhookSyncStep(
+  async webhookSyncStep(
     @Body() body: WebhookSyncStepDto,
     @Headers('x-qms-signature') signature?: string,
     @Req() req?: any,
   ) {
     const rawPayload = req?.rawBody ? req.rawBody.toString('utf8') : JSON.stringify(body);
-    this.approvalsService.verifyWebhookRequest(rawPayload, signature);
+    await this.approvalsService.verifyWebhookRequest(rawPayload, signature);
     return this.approvalsService.syncWorkflowStep({
       externalApprovalNo: body.externalApprovalNo,
       stepKey: body.stepKey,
@@ -117,13 +165,13 @@ export class ApprovalsController {
    */
   @Public()
   @Post('webhook/callback')
-  webhookCallback(
+  async webhookCallback(
     @Body() body: WebhookCallbackDto,
     @Headers('x-qms-signature') signature?: string,
     @Req() req?: any,
   ) {
     const rawPayload = req?.rawBody ? req.rawBody.toString('utf8') : JSON.stringify(body);
-    this.approvalsService.verifyWebhookRequest(rawPayload, signature);
+    await this.approvalsService.verifyWebhookRequest(rawPayload, signature);
     return this.approvalsService.processDecision({
       externalApprovalNo: body.externalApprovalNo,
       decision: body.decision,
@@ -148,13 +196,13 @@ export class ApprovalsController {
    */
   @Public()
   @Post('webhook/wecom')
-  wecomApprovalWebhook(
+  async wecomApprovalWebhook(
     @Body() body: WecomWebhookDto,
     @Headers('x-qms-signature') signature?: string,
     @Req() req?: any,
   ) {
     const rawPayload = req?.rawBody ? req.rawBody.toString('utf8') : JSON.stringify(body);
-    this.approvalsService.verifyWebhookRequest(rawPayload, signature);
+    await this.approvalsService.verifyWebhookRequest(rawPayload, signature);
     const decision = body.SpStatus === 2 ? 'APPROVED' : 'REJECTED';
     return this.approvalsService.processDecision({
       externalApprovalNo: body.SpNo,

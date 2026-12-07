@@ -41,6 +41,25 @@ export class WebhookSyncStepDto extends SyncWorkflowStepDto {
   externalApprovalNo: string;
 }
 
+export class InternalApprovalActionDto {
+  @IsIn(['APPROVED', 'REJECTED'])
+  decision: 'APPROVED' | 'REJECTED';
+
+  @IsOptional()
+  @IsIn(STEP_KEYS)
+  stepKey?: (typeof STEP_KEYS)[number];
+
+  @IsOptional()
+  @IsString()
+  comment?: string;
+}
+
+export class WithdrawApprovalDto {
+  @IsOptional()
+  @IsString()
+  reason?: string;
+}
+
 export class ManualRegisterApprovalDto {
   @IsIn(['APPROVED', 'REJECTED'])
   decision: 'APPROVED' | 'REJECTED';

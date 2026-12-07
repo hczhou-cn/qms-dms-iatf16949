@@ -543,8 +543,8 @@ async function load() {
   loading.value = true;
   try {
     const [fList, rList] = await Promise.all([api.get('/files'), api.get('/ai/records')]);
-    files.value = fList as any[];
-    records.value = rList as any[];
+    files.value = (fList as unknown as any[]) || [];
+    records.value = (rList as unknown as any[]) || [];
     if (!selectedFileId.value && files.value.length) selectedFileId.value = files.value[0].id;
   } finally {
     loading.value = false;

@@ -76,9 +76,16 @@
           </el-dropdown>
 
           <label class="ed-btn text-emerald-700 font-medium cursor-pointer inline-flex items-center" title="选择图片或直接 Ctrl+V 粘贴截图 / 拖拽图片进画布">
-            <span>{{ uploadingImg ? '传图中…' : '+ 工序图' }}</span>
+            <span>{{ uploadingImg ? '传图中…' : '+ 图片' }}</span>
             <input type="file" accept="image/*" class="hidden" :disabled="uploadingImg" @change="onInsertImage" />
           </label>
+
+          <button
+            type="button"
+            class="ed-btn text-sky-700 font-medium bg-sky-50/70 hover:bg-sky-100/80"
+            title="打开类似 Visio 的可视化流程图画布，绘制工艺/质量控制流程图并插入正文"
+            @click="openNewFlowchart"
+          >+ 流程图</button>
 
           <label class="ed-btn text-indigo-700 font-medium cursor-pointer inline-flex items-center bg-indigo-50/70 hover:bg-indigo-100/80" title="将本地 Word (.docx) 标题、正文、表格与内嵌图片一键导入在线编辑器">
             <span>{{ importingDocx ? '导入中…' : '导入 Word' }}</span>
@@ -121,6 +128,13 @@
 
           <button
             type="button"
+            class="h-7 px-2.5 rounded bg-sky-50 hover:bg-sky-100 text-sky-700 ring-1 ring-sky-200 text-[11px] font-medium transition"
+            title="实时预览当前编辑内容的 A4 受控排版效果"
+            @click="openLivePreview"
+          >预览</button>
+
+          <button
+            type="button"
             class="h-7 px-2 rounded text-[11px] font-medium transition"
             :class="showOutline ? 'bg-slate-800 text-white' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'"
             @click="showOutline = !showOutline"
@@ -132,66 +146,6 @@
             @click="toggleFullscreen"
           >{{ isFullscreen ? '退出全屏 (Esc)' : '全屏编辑' }}</button>
         </div>
-      </div>
-
-      <!-- QMS 专属提效条（P2：IATF 特殊特性标牌 / 工程公差符号 / @引用受控文件防死链 / AI 规范润色） -->
-      <div class="px-3 py-1 bg-slate-50/90 border-t border-slate-100 flex flex-wrap items-center gap-1 text-[11px]">
-        <span class="text-slate-400 font-medium mr-0.5">QMS 快捷：</span>
-        <button
-          v-for="badge in QMS_BADGES"
-          :key="badge.label"
-          type="button"
-          class="h-6 px-1.5 rounded font-semibold border transition hover:brightness-95"
-          :style="{ color: badge.color, borderColor: `${badge.color}44`, backgroundColor: `${badge.color}0d` }"
-          :title="`插入 ${badge.text}`"
-          @click="insertColoredBadge(badge.text, badge.color)"
-        >{{ badge.label }}</button>
-
-        <span class="mx-1 text-slate-300">|</span>
-
-        <button
-          v-for="sym in QUICK_SYMBOLS"
-          :key="sym"
-          type="button"
-          class="h-6 min-w-[24px] px-1 rounded bg-white hover:bg-sky-50 text-slate-700 hover:text-sky-700 border border-slate-200 font-mono text-[11.5px] transition"
-          :title="`插入工程符号 ${sym}`"
-          @click="insertPlainSymbol(sym)"
-        >{{ sym }}</button>
-
-        <el-dropdown trigger="click" @command="insertPlainSymbol">
-          <button type="button" class="h-6 px-1.5 rounded bg-white hover:bg-slate-100 text-slate-500 border border-slate-200 text-[10.5px]">
-            更多符号 ▾
-          </button>
-          <template #dropdown>
-            <el-dropdown-menu>
-              <div class="p-2 grid grid-cols-5 gap-1 w-[210px]">
-                <button
-                  v-for="s in MORE_SYMBOLS"
-                  :key="s"
-                  type="button"
-                  class="h-7 rounded border border-slate-200 hover:bg-sky-50 hover:border-sky-300 hover:text-sky-700 font-mono text-xs text-slate-700"
-                  @click="insertPlainSymbol(s)"
-                >{{ s }}</button>
-              </div>
-            </el-dropdown-menu>
-          </template>
-        </el-dropdown>
-
-        <span class="mx-1 text-slate-300">|</span>
-
-        <button
-          type="button"
-          class="h-6 px-2 rounded bg-sky-50 hover:bg-sky-100 text-sky-700 ring-1 ring-sky-200 font-medium transition"
-          title="检索并插入系统内现行有效受控文件编号（自动防手打错号与死链）"
-          @click="docRefDialogVisible = true"
-        >@ 引用受控文件</button>
-
-        <button
-          type="button"
-          class="h-6 px-2 rounded bg-white hover:bg-sky-50 text-slate-700 hover:text-sky-700 border border-slate-200 font-medium transition"
-          title="选中文字（或自动取当前光标段落）改写为 ISO/IATF 审核级规范条款"
-          @click="openAiPolish"
-        >条款规范润色</button>
       </div>
 
       <!-- 上下文浮动工具条：光标在表格内时显示完整表格操作（含合并/拆分单元格） -->
@@ -214,12 +168,12 @@
         <button type="button" class="ed-sub-btn text-rose-700 font-semibold" @click="editor.chain().focus().deleteTable().run()">删除整表</button>
       </div>
 
-      <!-- 上下文浮动工具条：选中图片时显示一键尺寸调整 -->
+      <!-- 上下文浮动工具条：选中图片/流程图时显示尺寸调整与二次编辑 -->
       <div
         v-else-if="editor.isActive('image')"
         class="px-3 py-1 bg-emerald-50/80 border-t border-emerald-100 flex flex-wrap items-center gap-1.5 text-[11px]"
       >
-        <span class="font-semibold text-emerald-900 mr-1">工序图尺寸：</span>
+        <span class="font-semibold text-emerald-900 mr-1">{{ selectedFlowchartData ? '流程图尺寸：' : '图片尺寸：' }}</span>
         <button
           v-for="sz in IMAGE_SIZES"
           :key="sz.value"
@@ -228,8 +182,14 @@
           :class="currentImageWidth === sz.value ? 'bg-emerald-600 text-white border-emerald-600' : ''"
           @click="setSelectedImageWidth(sz.value)"
         >{{ sz.label }}</button>
+        <template v-if="selectedFlowchartData">
+          <span class="mx-1 text-slate-300">|</span>
+          <button type="button" class="ed-sub-btn text-sky-700 font-semibold border-sky-300" @click="editSelectedFlowchart">
+            编辑流程图
+          </button>
+        </template>
         <span class="mx-1 text-slate-300">|</span>
-        <button type="button" class="ed-sub-btn text-rose-600" @click="editor.chain().focus().deleteSelection().run()">删除图片</button>
+        <button type="button" class="ed-sub-btn text-rose-600" @click="editor.chain().focus().deleteSelection().run()">删除</button>
       </div>
     </div>
 
@@ -359,20 +319,24 @@
       </div>
     </div>
 
-    <!-- P2-9：引用受控文件防死链选择器 -->
-    <QmsDocRefPickerDialog
-      v-model:visible="docRefDialogVisible"
-      :exclude-file-id="fileId"
-      @select="onInsertDocRef"
+    <!-- Visio 风格受控流程图可视化设计器 -->
+    <QmsFlowchartDialog
+      v-model:visible="flowchartDialogVisible"
+      :initial-data="flowchartInitialData"
+      @insert="onFlowchartInserted"
     />
 
-    <!-- P2-10：AI 条款规范化润色对比弹窗 -->
-    <QmsAiPolishDialog
-      v-model:visible="aiPolishDialogVisible"
-      :file-id="fileId"
-      :version-id="versionId"
-      :initial-text="aiPolishSourceText"
-      @apply="onApplyAiPolish"
+    <!-- 编辑过程实时受控 A4 排版预览弹窗 -->
+    <QmsEditorPreviewDialog
+      v-model:visible="livePreviewVisible"
+      :html-content="livePreviewHtml"
+      :company-name="companyName"
+      :doc-number="docNumber"
+      :doc-title="docTitle"
+      :version-no="versionNo"
+      :department="department"
+      :category-label="categoryLabel"
+      :effective-at="effectiveAt"
     />
   </div>
 </template>
@@ -396,21 +360,10 @@ import { ElMessage, ElMessageBox } from 'element-plus';
 import { api } from '../api/client';
 import { useCockpitStore } from '../stores/cockpit';
 import ControlledStamp from './ControlledStamp.vue';
-import QmsDocRefPickerDialog from './QmsDocRefPickerDialog.vue';
-import QmsAiPolishDialog from './QmsAiPolishDialog.vue';
+import QmsFlowchartDialog, { type FlowchartPayload } from './QmsFlowchartDialog.vue';
+import QmsEditorPreviewDialog from './QmsEditorPreviewDialog.vue';
 
 const cockpit = useCockpitStore();
-
-const QMS_BADGES = [
-  { label: '【CC】关键', text: '【CC 关键特性】', color: '#DC2626' },
-  { label: '【SC】重要', text: '【SC 重要特性】', color: '#D97706' },
-  { label: '【安全(S)】', text: '【安全特性 (S)】', color: '#DC2626' },
-  { label: '【防错】', text: '【防错点 Poka-Yoke】', color: '#0369A1' },
-  { label: '【首件必检】', text: '【首件必检】', color: '#047857' },
-];
-
-const QUICK_SYMBOLS = ['±', 'Φ', '℃', 'N·m', 'MPa', 'μm', '≤', '≥', '°', '✓', '✕'];
-const MORE_SYMBOLS = ['≠', '≈', '‰', '△', '◎', '⊥', '∥', '○', 'kPa', 'mm', 'kg', 'Hz', 'Ω', '∠', '®'];
 
 const ResizableImage = Image.extend({
   addAttributes() {
@@ -426,6 +379,14 @@ const ResizableImage = Image.extend({
             'data-width': w,
             style: `width: ${w}; display: block; margin: 10px auto; border-radius: 6px;`,
           };
+        },
+      },
+      flowchartData: {
+        default: null,
+        parseHTML: (element) => element.getAttribute('data-flowchart') || null,
+        renderHTML: (attributes) => {
+          if (!attributes.flowchartData) return {};
+          return { 'data-flowchart': attributes.flowchartData };
         },
       },
     };
@@ -478,10 +439,11 @@ const importingDocx = ref(false);
 const isFullscreen = ref(false);
 const showOutline = ref(true);
 const dragOverActive = ref(false);
-const docRefDialogVisible = ref(false);
-const aiPolishDialogVisible = ref(false);
-const aiPolishSourceText = ref('');
-const aiPolishRange = ref<{ from: number; to: number } | null>(null);
+const flowchartDialogVisible = ref(false);
+const flowchartInitialData = ref<FlowchartPayload | null>(null);
+const editingExistingFlowchart = ref(false);
+const livePreviewVisible = ref(false);
+const livePreviewHtml = ref('');
 const paperScrollRef = ref<HTMLElement | null>(null);
 const headings = ref<{ level: number; text: string; pos: number }[]>([]);
 const charCount = ref(0);
@@ -533,7 +495,7 @@ async function uploadImageAndInsert(file: File) {
     editor.value
       .chain()
       .focus()
-      .setImage({ src: res.url, alt: res.fileName || '工序图' })
+      .setImage({ src: res.url, alt: res.fileName || '图片' })
       .run();
     ElMessage.success(`图片已自动上传至内网受控库并插入正文`);
   } finally {
@@ -569,7 +531,7 @@ const editor = useEditor({
     ResizableImage.configure({ inline: false, allowBase64: false }),
     Placeholder.configure({
       placeholder:
-        '像 Word 一样直接编写受控文件正文：支持 Ctrl+V 粘贴截图、拖入工序图、一键导入本地 Word (.docx) 与插入工艺参数表…',
+        '像 Word 一样直接编写受控文件正文：支持 Ctrl+V 粘贴截图、插入图片与流程图、一键导入本地 Word (.docx) 及工艺参数表…',
     }),
     Table.configure({ resizable: true }),
     TableRow,
@@ -653,79 +615,78 @@ function clearFormatting() {
   editor.value?.chain().focus().unsetAllMarks().clearNodes().run();
 }
 
-function insertPlainSymbol(sym: string) {
-  editor.value?.chain().focus().insertContent(sym).run();
+const selectedFlowchartData = computed<FlowchartPayload | null>(() => {
+  if (!editor.value?.isActive('image')) return null;
+  const raw = editor.value.getAttributes('image')?.flowchartData;
+  if (!raw || typeof raw !== 'string') return null;
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed?.nodes) ? parsed : null;
+  } catch {
+    return null;
+  }
+});
+
+function openNewFlowchart() {
+  editingExistingFlowchart.value = false;
+  flowchartInitialData.value = null;
+  flowchartDialogVisible.value = true;
 }
 
-function insertColoredBadge(text: string, color: string) {
-  editor.value
-    ?.chain()
-    .focus()
-    .insertContent(`<strong style="color: ${color}">${escapeHtml(text)}</strong> `)
-    .run();
+function editSelectedFlowchart() {
+  if (!selectedFlowchartData.value) return;
+  editingExistingFlowchart.value = true;
+  flowchartInitialData.value = selectedFlowchartData.value;
+  flowchartDialogVisible.value = true;
 }
 
-function onInsertDocRef(doc: { docNumber: string; title: string }) {
-  editor.value
-    ?.chain()
-    .focus()
-    .insertContent(`<strong style="color: #0369A1">${escapeHtml(doc.docNumber)}</strong>《${escapeHtml(doc.title)}》`)
-    .run();
-  ElMessage.success(`已插入现行受控引用：${doc.docNumber}`);
-}
-
-function openAiPolish() {
-  if (!editor.value) return;
-  const { from, to } = editor.value.state.selection;
-  let targetFrom = from;
-  let targetTo = to;
-  let selected = from !== to
-    ? editor.value.state.doc.textBetween(from, to, '\n').trim()
-    : '';
-
-  // 若用户未拖选文字，自动智能选取光标所在的当前段落，实现 1 键润色！
-  if (!selected) {
-    const $from = editor.value.state.selection.$from;
-    const blockStart = $from.start($from.depth);
-    const blockEnd = $from.end($from.depth);
-    const paraText = editor.value.state.doc.textBetween(blockStart, blockEnd, '\n').trim();
-    if (paraText.length >= 2) {
-      targetFrom = blockStart;
-      targetTo = blockEnd;
-      selected = paraText;
+async function onFlowchartInserted(payload: { file: File; data: FlowchartPayload }) {
+  if (!editor.value || !props.editable) return;
+  uploadingImg.value = true;
+  try {
+    const fd = new FormData();
+    fd.append('file', payload.file, payload.file.name);
+    const res: any = await api.post(
+      `/files/${props.fileId}/versions/${props.versionId}/upload-image`,
+      fd,
+    );
+    const serialized = JSON.stringify(payload.data);
+    if (editingExistingFlowchart.value && editor.value.isActive('image')) {
+      editor.value
+        .chain()
+        .focus()
+        .updateAttributes('image', {
+          src: res.url,
+          alt: payload.data.title || '受控流程图',
+          flowchartData: serialized,
+        })
+        .run();
+      ElMessage.success('流程图已更新并同步至内网受控库');
+    } else {
+      editor.value
+        .chain()
+        .focus()
+        .insertContent({
+          type: 'image',
+          attrs: {
+            src: res.url,
+            alt: payload.data.title || '受控流程图',
+            width: '80%',
+            flowchartData: serialized,
+          },
+        })
+        .run();
+      ElMessage.success('流程图已插入正文（点击图片可随时二次编辑或调整大小）');
     }
+  } finally {
+    uploadingImg.value = false;
+    editingExistingFlowchart.value = false;
   }
-
-  aiPolishRange.value = selected ? { from: targetFrom, to: targetTo } : null;
-  aiPolishSourceText.value = selected;
-  aiPolishDialogVisible.value = true;
 }
 
-function onApplyAiPolish(payload: { mode: 'replace' | 'append'; text: string }) {
-  if (!editor.value) return;
-  const lines = payload.text
-    .split('\n')
-    .map((l) => l.trim())
-    .filter(Boolean);
-  const html = lines.length > 1
-    ? lines.map((l) => `<p>${escapeHtml(l)}</p>`).join('')
-    : escapeHtml(payload.text);
-
-  if (payload.mode === 'replace' && aiPolishRange.value) {
-    editor.value
-      .chain()
-      .focus()
-      .insertContentAt({ from: aiPolishRange.value.from, to: aiPolishRange.value.to }, html)
-      .run();
-  } else {
-    const insertPos = aiPolishRange.value ? aiPolishRange.value.to : editor.value.state.selection.to;
-    editor.value
-      .chain()
-      .focus()
-      .insertContentAt(insertPos, lines.map((l) => `<p>${escapeHtml(l)}</p>`).join(''))
-      .run();
-  }
-  ElMessage.success('已采纳 AI 规范条款至草稿（可按 Ctrl+Z 随时撤销）');
+function openLivePreview() {
+  livePreviewHtml.value = editor.value?.getHTML() || props.richContent || '<p></p>';
+  livePreviewVisible.value = true;
 }
 
 function toggleFullscreen() {

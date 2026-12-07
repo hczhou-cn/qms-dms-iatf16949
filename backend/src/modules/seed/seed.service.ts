@@ -54,10 +54,11 @@ export class SeedService implements OnApplicationBootstrap {
     const isProd = process.env.NODE_ENV === 'production';
     const forceDemoSeed = process.env.SEED_DEMO_DATA === 'true';
 
-    // 生产环境安全冷启动：只初始化 6 套内置 RBAC 角色 + 唯一主管理员账号（严禁灌入弱口令演示账号与测试文件）
+    // 生产环境安全冷启动：初始化 6 套内置 RBAC 角色 + 4 套标准空白受控模板 + 唯一主管理员账号（严禁灌入演示账号与测试业务文件）
     if (isProd && !forceDemoSeed) {
-      this.logger.log('Production cold-start detected: seeding built-in RBAC roles and primary admin account only...');
+      this.logger.log('Production cold-start detected: seeding built-in RBAC roles, standard templates, and primary admin account only...');
       await this.seedRoles();
+      await this.seedTemplates();
       const rawInitPassword =
         (process.env.INIT_ADMIN_PASSWORD || '').trim() ||
         `Qms!${crypto.randomBytes(9).toString('base64url')}9`;

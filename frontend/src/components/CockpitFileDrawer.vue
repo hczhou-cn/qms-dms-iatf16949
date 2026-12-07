@@ -76,22 +76,28 @@
             </div>
           </div>
 
-          <!-- 外部审批与签名存证时间轴 -->
+          <!-- 审批与签名存证时间轴 -->
           <div v-if="!isEmployeeOnly">
-            <div class="text-[11px] font-medium text-slate-500 mb-2">外部审批同步与电子签名存证</div>
+            <div class="text-[11px] font-medium text-slate-500 mb-2">审批进度与电子签名存证</div>
             <div v-if="!detail.approvals?.length" class="text-xs text-slate-400 rounded border border-dashed border-slate-200 px-3 py-2">
-              暂无外部审批单记录（草稿提交评审时自动关联）
+              暂无审批单记录（草稿提交评审时自动关联）
             </div>
             <ol v-else class="space-y-2">
               <li v-for="ap in detail.approvals" :key="ap.id" class="rounded-md bg-slate-50 border border-slate-200 px-3 py-2 text-xs">
-                <div class="flex justify-between">
-                  <span class="font-mono font-semibold">{{ ap.externalApprovalNo }}</span>
+                <div class="flex justify-between items-center gap-1">
+                  <div class="flex items-center gap-1.5 min-w-0">
+                    <span
+                      class="text-[10px] px-1.5 py-0.2 rounded font-medium shrink-0"
+                      :class="ap.externalSystem === 'QMS_INTERNAL' ? 'bg-indigo-100 text-indigo-700' : 'bg-sky-100 text-sky-700'"
+                    >{{ ap.externalSystem === 'QMS_INTERNAL' ? '站内' : 'OA' }}</span>
+                    <span class="font-mono font-semibold truncate">{{ ap.externalApprovalNo }}</span>
+                  </div>
                   <span :class="ap.status === 'APPROVED' ? 'text-emerald-700 font-semibold' : ap.status === 'REJECTED' ? 'text-rose-600' : 'text-amber-600'">
                     {{ ap.status }}
                   </span>
                 </div>
                 <div class="text-[11px] text-slate-500 mt-0.5">
-                  起草：{{ ap.drafterName }} → 批准：{{ ap.approverName || '待外部审批' }}
+                  起草：{{ ap.drafterName }} → 批准：{{ ap.approverName || (ap.externalSystem === 'QMS_INTERNAL' ? '站内审批中' : '待外部审批') }}
                 </div>
                 <div v-if="ap.signatureHash" class="text-[10px] font-mono text-slate-400 mt-0.5 truncate">
                   电子签名：{{ ap.signatureHash }}

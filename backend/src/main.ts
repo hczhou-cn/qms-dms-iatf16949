@@ -1,6 +1,9 @@
 import { NestFactory } from '@nestjs/core';
+import { NestExpressApplication } from '@nestjs/platform-express';
 import { Logger, ValidationPipe } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import * as fs from 'fs';
+import * as path from 'path';
 import { AppModule } from './app.module';
 import { assertProductionSafeConfig } from './common/utils/prod-config.guard';
 import { GlobalExceptionFilter } from './common/filters/global-exception.filter';
@@ -10,8 +13,10 @@ async function bootstrap() {
   // 生产环境启动安全强校验（严禁携带演示后门/弱默认密钥上线）
   assertProductionSafeConfig(logger);
 
-  // 开启 rawBody 以支持外部 OA / 企微 Webhook 原始字节流 HMAC-SHA256 严格验签
-  const app = await NestFactory.create(AppModule, { rawBody: true });
+  // 开启 rawBody 以支持外部 OA / 企微 Webhook 原始字节流 HMAC-SHA256 严格验签，并放宽 JSON 上限至 15MB（承载长文档与多张流程图 JSON）
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, { rawBody: true });
+  app.useBodyParser('json', { limit: '15mb' });
+  app.useBodyParser('urlencoded', { limit: '15mb', extended: true });
   const isProd = process.env.NODE_ENV === 'production';
 
   app.setGlobalPrefix('api');
@@ -55,6 +60,26 @@ async function bootstrap() {
       .build();
     const document = SwaggerModule.createDocument(app, swaggerConfig);
     SwaggerModule.setup('api/docs', app, document);
+  }
+
+  // 单端口托管已构建的前端 SPA 静态资源（便于公网隧道体验或单容器一体化部署；本地开发仍可继续用 5173）
+  const frontendDistDir =
+    process.env.FRONTEND_DIST_DIR || path.resolve(__dirname, '..', '..', 'frontend', 'dist');
+  const frontendIndexHtml = path.join(frontendDistDir, 'index.html');
+  if (fs.existsSync(frontendIndexHtml)) {
+    app.useStaticAssets(frontendDistDir, {
+      index: false,
+      maxAge: '7d',
+    });
+    const expressApp = app.getHttpAdapter().getInstance();
+    expressApp.use((req: any, res: any, next: any) => {
+      if (req.method !== 'GET' || req.path.startsWith('/api')) {
+        return next();
+      }
+      res.setHeader('Cache-Control', 'no-cache');
+      res.sendFile(frontendIndexHtml);
+    });
+    logger.log(`Serving built frontend SPA from ${frontendDistDir}`);
   }
 
   const port = parseInt(process.env.PORT || '3000', 10);

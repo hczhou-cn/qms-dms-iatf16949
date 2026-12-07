@@ -27,6 +27,16 @@ export interface ApprovalWorkflowAssignee {
   wecomUserId?: string;
 }
 
+export interface ApprovalStepSignRecord {
+  userId: string;
+  displayName: string;
+  department?: string;
+  decision: 'APPROVED' | 'REJECTED';
+  comment?: string | null;
+  signedAt: string;
+  isAdminOverride?: boolean;
+}
+
 export interface ApprovalWorkflowNode {
   stepKey: ApprovalStepKey;
   stepName: string;
@@ -36,6 +46,7 @@ export interface ApprovalWorkflowNode {
   completedAt?: string | null;
   completedByName?: string | null;
   comment?: string | null;
+  signRecords?: ApprovalStepSignRecord[];
 }
 
 export interface BundledApprovalItem {
@@ -75,10 +86,10 @@ export class Approval {
 
   @Index()
   @Column({ type: 'varchar', length: 120 })
-  externalApprovalNo: string; // 外部审批流单号（如企微审批单号/OA单号）
+  externalApprovalNo: string; // 外部审批流单号（如企微/OA单号）或系统内置审批单号（INT-...）
 
   @Column({ type: 'varchar', length: 80, default: 'MANUAL_BRIDGE' })
-  externalSystem: string; // WECOM_APPROVAL | EXTERNAL_OA_WEBHOOK | MANUAL_BRIDGE
+  externalSystem: string; // QMS_INTERNAL | WECOM_APPROVAL | EXTERNAL_OA_WEBHOOK | MANUAL_BRIDGE
 
   @Column({ type: 'varchar', length: 64 })
   drafterId: string; // 起草人ID（冗余留证，用于不可绕过 SoD 校验）
