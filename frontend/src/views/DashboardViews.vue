@@ -321,7 +321,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import * as echarts from 'echarts/core';
 import { BarChart, LineChart, PieChart } from 'echarts/charts';
 import { GridComponent, LegendComponent, TooltipComponent } from 'echarts/components';
@@ -337,8 +337,10 @@ import {
   TRAINING_STATUS_LABELS,
 } from '../api/client';
 import { useAuthStore } from '../stores/auth';
+import { useThemeStore } from '../stores/theme';
 
 const auth = useAuthStore();
+const theme = useThemeStore();
 const defaultView = auth.isEmployeeOnly
   ? 'employee'
   : auth.isAuditorOnly
@@ -415,28 +417,55 @@ async function loadDashboard() {
 
 function renderCharts() {
   disposeCharts();
+  const dark = theme.isDark;
+  const textColor = dark ? '#94a3b8' : '#475569';
+  const titleColor = dark ? '#e2e8f0' : '#0f172a';
+  const splitLineColor = dark ? 'rgba(148, 163, 184, 0.14)' : '#e2e8f0';
+  const axisLineColor = dark ? '#334155' : '#cbd5e1';
+  const tooltipStyle = dark
+    ? { backgroundColor: '#0f172a', borderColor: '#334155', textStyle: { color: '#e2e8f0' } }
+    : {};
+
   if (trendChartRef.value && data.value?.monthlyTrend) {
     trendChart = echarts.init(trendChartRef.value);
     trendChart.setOption({
-      tooltip: { trigger: 'axis' },
-      legend: { data: ['新建版本', '正式生效', '替代作废'] },
-      xAxis: { type: 'category', data: data.value.monthlyTrend.map((x: any) => x.month) },
-      yAxis: { type: 'value', minInterval: 1 },
+      backgroundColor: 'transparent',
+      tooltip: { trigger: 'axis', ...tooltipStyle },
+      legend: {
+        data: ['新建版本', '正式生效', '替代作废'],
+        textStyle: { color: textColor },
+      },
+      xAxis: {
+        type: 'category',
+        data: data.value.monthlyTrend.map((x: any) => x.month),
+        axisLabel: { color: textColor },
+        axisLine: { lineStyle: { color: axisLineColor } },
+      },
+      yAxis: {
+        type: 'value',
+        minInterval: 1,
+        axisLabel: { color: textColor },
+        splitLine: { lineStyle: { color: splitLineColor } },
+      },
       series: [
-        { name: '新建版本', type: 'bar', data: data.value.monthlyTrend.map((x: any) => x.created), itemStyle: { color: '#3b82f6' } },
-        { name: '正式生效', type: 'line', smooth: true, data: data.value.monthlyTrend.map((x: any) => x.published), itemStyle: { color: '#16a34a' } },
-        { name: '替代作废', type: 'line', smooth: true, data: data.value.monthlyTrend.map((x: any) => x.obsoleted), itemStyle: { color: '#dc2626' } },
+        { name: '新建版本', type: 'bar', data: data.value.monthlyTrend.map((x: any) => x.created), itemStyle: { color: dark ? '#38bdf8' : '#3b82f6', borderRadius: [4, 4, 0, 0] } },
+        { name: '正式生效', type: 'line', smooth: true, data: data.value.monthlyTrend.map((x: any) => x.published), itemStyle: { color: dark ? '#34d399' : '#16a34a' } },
+        { name: '替代作废', type: 'line', smooth: true, data: data.value.monthlyTrend.map((x: any) => x.obsoleted), itemStyle: { color: dark ? '#fb7185' : '#dc2626' } },
       ],
     });
   }
   if (catChartRef.value && data.value?.categoryStats) {
     catChart = echarts.init(catChartRef.value);
     catChart.setOption({
-      tooltip: { trigger: 'item' },
+      backgroundColor: 'transparent',
+      color: dark ? ['#38bdf8', '#34d399', '#818cf8', '#fbbf24', '#fb7185', '#2dd4bf'] : undefined,
+      tooltip: { trigger: 'item', ...tooltipStyle },
       series: [
         {
           type: 'pie',
           radius: ['42%', '70%'],
+          itemStyle: dark ? { borderColor: '#0d1424', borderWidth: 2 } : undefined,
+          label: { color: titleColor },
           data: data.value.categoryStats.map((c: any) => ({
             name: c.label,
             value: c.total,
@@ -453,6 +482,15 @@ function renderCharts() {
     if (catChartRef.value) chartResizeObserver.observe(catChartRef.value);
   }
 }
+
+watch(
+  () => theme.isDark,
+  () => {
+    if (currentView.value === 'quality_manager' && data.value?.view === 'quality_manager') {
+      nextTick(() => renderCharts());
+    }
+  },
+);
 
 async function exportEvidencePack() {
   exporting.value = true;

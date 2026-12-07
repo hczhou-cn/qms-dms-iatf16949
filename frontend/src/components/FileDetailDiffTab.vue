@@ -51,7 +51,7 @@
       </template>
 
       <div v-if="diffResult" class="diff-box" style="margin-bottom: 14px">
-        <div style="background: #f8fafc; padding: 8px 12px; border-bottom: 1px solid #e2e8f0; font-size: 12px">
+        <div class="bg-slate-50 border-b border-slate-200 px-3 py-2 text-xs">
           新增 <strong style="color: #16a34a">+{{ diffResult.addedLines }}</strong> 行，
           删除 <strong style="color: #dc2626">-{{ diffResult.removedLines }}</strong> 行
         </div>
@@ -62,7 +62,7 @@
         >{{ c.type === 'added' ? '+ ' : c.type === 'removed' ? '- ' : '  ' }}{{ c.value }}</div>
       </div>
 
-      <div v-if="aiImpactRecord" style="background: #fffbeb; border: 1px solid #fde68a; border-radius: 8px; padding: 14px">
+      <div v-if="aiImpactRecord" class="bg-amber-50 border border-amber-200 rounded-lg p-3.5">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px">
           <strong>AI 变更影响分析建议（{{ aiImpactRecord.routingChannel }} / {{ aiImpactRecord.modelVersion }}）</strong>
           <el-tag v-if="aiImpactRecord.blockedPublicCloud" type="danger" size="small">已触发密级红线：禁止外发公有云</el-tag>

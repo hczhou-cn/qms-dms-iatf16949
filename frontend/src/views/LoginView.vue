@@ -1,5 +1,20 @@
 <template>
-  <div class="login-page">
+  <div class="login-page relative">
+    <button
+      type="button"
+      class="fixed top-4 right-4 z-20 h-8 px-3 rounded-full bg-white/15 hover:bg-white/25 text-white border border-white/25 backdrop-blur-xs text-xs font-medium inline-flex items-center gap-1.5 transition"
+      :title="theme.isDark ? '切换为明亮色系' : '切换为暗色系'"
+      @click="theme.toggle()"
+    >
+      <svg v-if="theme.isDark" viewBox="0 0 24 24" class="w-3.5 h-3.5 text-amber-300" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="4" />
+        <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
+      </svg>
+      <svg v-else viewBox="0 0 24 24" class="w-3.5 h-3.5 text-sky-200" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+      </svg>
+      <span>{{ theme.isDark ? '明亮色系' : '暗色系' }}</span>
+    </button>
     <div class="login-card">
       <div class="login-left">
         <div class="badge">ISO 9001 &amp; IATF 16949 合规文控</div>
@@ -78,9 +93,11 @@ import { useRouter } from 'vue-router';
 import { ElMessage } from 'element-plus';
 import { api } from '../api/client';
 import { useAuthStore } from '../stores/auth';
+import { useThemeStore } from '../stores/theme';
 
 const router = useRouter();
 const auth = useAuthStore();
+const theme = useThemeStore();
 
 const activeTab = ref('wecom');
 const loading = ref(false);
@@ -208,5 +225,18 @@ async function onPasswordLogin() {
 .role-grid .el-button {
   margin-left: 0 !important;
   justify-content: flex-start;
+}
+:global(html.dark) .login-card {
+  background: linear-gradient(180deg, rgba(16, 25, 45, 0.96) 0%, rgba(13, 20, 36, 0.98) 100%);
+  border: 1px solid rgba(56, 189, 248, 0.22);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+:global(html.dark) .qr-placeholder {
+  background: #121c30;
+  border-color: rgba(148, 163, 184, 0.24);
+  color: #e2e8f0;
+}
+:global(html.dark) .demo-role-title {
+  color: #94a3b8;
 }
 </style>

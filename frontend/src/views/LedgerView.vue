@@ -317,4 +317,7 @@ onMounted(async () => {
 :deep(.overdue-row) {
   background-color: #fef2f2 !important;
 }
+:global(html.dark) :deep(.overdue-row) {
+  background-color: rgba(244, 63, 94, 0.14) !important;
+}
 </style>

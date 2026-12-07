@@ -5,6 +5,7 @@ import 'element-plus/es/components/base/style/css';
 import 'element-plus/es/components/message/style/css';
 import 'element-plus/es/components/message-box/style/css';
 import 'element-plus/es/components/loading/style/css';
+import 'element-plus/theme-chalk/dark/css-vars.css';
 import {
   ArrowDown,
   Back,
@@ -16,6 +17,7 @@ import {
 } from '@element-plus/icons-vue';
 import App from './App.vue';
 import router from './router';
+import { useThemeStore } from './stores/theme';
 import './styles/main.css';
 
 const app = createApp(App);
@@ -33,7 +35,9 @@ for (const [key, component] of Object.entries(USED_ICONS)) {
   app.component(key, component);
 }
 
+const pinia = createPinia();
 app.use(ElLoading);
-app.use(createPinia());
+app.use(pinia);
+useThemeStore(pinia).init();
 app.use(router);
 app.mount('#app');

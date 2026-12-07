@@ -1,7 +1,7 @@
 <template>
   <div class="min-h-full bg-[#f3f6f9] relative">
     <!-- ==================== 1. 体系文件总览（现代工业精密风格 · 过程方法 × 四阶金字塔） ==================== -->
-    <div v-if="cockpit.viewMode === 'board'" class="min-h-full bg-[#f5f7fb] px-4 sm:px-6 xl:px-7 py-5 pb-24">
+    <div v-if="cockpit.viewMode === 'board'" class="qms-cockpit-board min-h-full bg-[#f5f7fb] px-4 sm:px-6 xl:px-7 py-5 pb-24">
       <div class="w-full space-y-4">
         <!-- 顶部总览抬头卡片 -->
         <section class="rounded-2xl border border-slate-200/90 bg-white px-5 py-4 shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
@@ -186,7 +186,7 @@
           <div class="min-w-0 space-y-4">
             <!-- 1. MP 管理过程 -->
             <section class="rounded-2xl border border-slate-200/90 bg-white shadow-[0_1px_3px_rgba(15,23,42,0.04)] overflow-hidden">
-              <div class="px-4 py-3 border-b border-slate-100 bg-gradient-to-r from-indigo-50/60 via-white to-white flex flex-wrap items-center justify-between gap-2">
+              <div class="qms-lane-mp-head px-4 py-3 border-b border-slate-100 bg-gradient-to-r from-indigo-50/60 via-white to-white flex flex-wrap items-center justify-between gap-2">
                 <div class="flex items-center gap-2.5">
                   <span class="inline-flex items-center justify-center h-6 px-2 rounded-md bg-indigo-600 text-white font-mono text-[11px] font-bold tracking-wide shadow-xs">
                     MP
@@ -207,7 +207,7 @@
                   v-for="p in mpProcesses"
                   :key="p.id"
                   type="button"
-                  class="group relative min-w-0 rounded-xl border border-slate-200/90 bg-slate-50/45 hover:bg-white hover:border-indigo-300 hover:shadow-md hover:-translate-y-0.5 p-3 text-left transition-all duration-150 flex flex-col justify-between"
+                  class="qms-proc-tile qms-proc-tile-mp group relative min-w-0 rounded-xl border border-slate-200/90 bg-slate-50/45 hover:bg-white hover:border-indigo-300 hover:shadow-md hover:-translate-y-0.5 p-3 text-left transition-all duration-150 flex flex-col justify-between"
                   @click="goProcess(p.id)"
                 >
                   <div>
@@ -233,7 +233,7 @@
 
             <!-- 2. COP 顾客导向过程（核心价值流主干） -->
             <section class="rounded-2xl border border-sky-200/90 bg-white shadow-[0_2px_8px_rgba(2,132,199,0.06)] overflow-hidden">
-              <div class="px-4 py-3 border-b border-sky-100 bg-gradient-to-r from-sky-50/80 via-white to-amber-50/40 flex flex-wrap items-center justify-between gap-2">
+              <div class="qms-lane-cop-head px-4 py-3 border-b border-sky-100 bg-gradient-to-r from-sky-50/80 via-white to-amber-50/40 flex flex-wrap items-center justify-between gap-2">
                 <div class="flex items-center gap-2.5">
                   <span class="inline-flex items-center justify-center h-6 px-2 rounded-md bg-sky-600 text-white font-mono text-[11px] font-bold tracking-wide shadow-xs">
                     COP
@@ -248,10 +248,10 @@
                 </span>
               </div>
 
-              <div class="p-3.5 bg-gradient-to-b from-sky-50/25 to-white">
+              <div class="qms-lane-cop-body p-3.5 bg-gradient-to-b from-sky-50/25 to-white">
                 <div class="flex flex-col xl:flex-row items-stretch gap-2.5">
                   <!-- 左侧：顾客输入端 -->
-                  <div class="shrink-0 xl:w-[82px] rounded-xl bg-gradient-to-b from-amber-50 to-amber-100/70 border border-amber-200/90 px-2.5 py-3 flex xl:flex-col items-center justify-center gap-1 text-center">
+                  <div class="qms-cop-io-in shrink-0 xl:w-[82px] rounded-xl bg-gradient-to-b from-amber-50 to-amber-100/70 border border-amber-200/90 px-2.5 py-3 flex xl:flex-col items-center justify-center gap-1 text-center">
                     <span class="h-6 w-6 rounded-full bg-amber-500/15 text-amber-700 grid place-items-center text-[11px] font-bold">IN</span>
                     <div class="text-[12px] font-bold text-amber-900 leading-tight">顾客需求</div>
                     <div class="text-[10px] text-amber-700/80">SOR / CSR</div>
@@ -263,7 +263,7 @@
                       v-for="p in copProcesses"
                       :key="p.id"
                       type="button"
-                      class="group relative min-w-0 rounded-xl border border-sky-200/80 bg-white hover:border-sky-400 hover:shadow-md hover:-translate-y-0.5 p-3 text-left transition-all duration-150 flex flex-col justify-between"
+                      class="qms-proc-tile qms-proc-tile-cop group relative min-w-0 rounded-xl border border-sky-200/80 bg-white hover:border-sky-400 hover:shadow-md hover:-translate-y-0.5 p-3 text-left transition-all duration-150 flex flex-col justify-between"
                       @click="goProcess(p.id)"
                     >
                       <div>
@@ -287,7 +287,7 @@
                   </div>
 
                   <!-- 右侧：顾客输出端 -->
-                  <div class="shrink-0 xl:w-[82px] rounded-xl bg-gradient-to-b from-amber-50 to-amber-100/70 border border-amber-200/90 px-2.5 py-3 flex xl:flex-col items-center justify-center gap-1 text-center">
+                  <div class="qms-cop-io-out shrink-0 xl:w-[82px] rounded-xl bg-gradient-to-b from-amber-50 to-amber-100/70 border border-amber-200/90 px-2.5 py-3 flex xl:flex-col items-center justify-center gap-1 text-center">
                     <span class="h-6 w-6 rounded-full bg-emerald-500/15 text-emerald-700 grid place-items-center text-[11px] font-bold">OUT</span>
                     <div class="text-[12px] font-bold text-amber-900 leading-tight">顾客满意</div>
                     <div class="text-[10px] text-amber-700/80">交付 / 反馈</div>
@@ -298,7 +298,7 @@
 
             <!-- 3. SP 支持过程 -->
             <section class="rounded-2xl border border-slate-200/90 bg-white shadow-[0_1px_3px_rgba(15,23,42,0.04)] overflow-hidden">
-              <div class="px-4 py-3 border-b border-slate-100 bg-gradient-to-r from-emerald-50/60 via-white to-white flex flex-wrap items-center justify-between gap-2">
+              <div class="qms-lane-sp-head px-4 py-3 border-b border-slate-100 bg-gradient-to-r from-emerald-50/60 via-white to-white flex flex-wrap items-center justify-between gap-2">
                 <div class="flex items-center gap-2.5">
                   <span class="inline-flex items-center justify-center h-6 px-2 rounded-md bg-emerald-600 text-white font-mono text-[11px] font-bold tracking-wide shadow-xs">
                     SP
@@ -318,7 +318,7 @@
                   v-for="p in spProcesses"
                   :key="p.id"
                   type="button"
-                  class="group relative min-w-0 rounded-xl border border-slate-200/90 bg-slate-50/45 hover:bg-white hover:border-emerald-300 hover:shadow-md hover:-translate-y-0.5 p-2.5 text-left transition-all duration-150 flex flex-col justify-between"
+                  class="qms-proc-tile qms-proc-tile-sp group relative min-w-0 rounded-xl border border-slate-200/90 bg-slate-50/45 hover:bg-white hover:border-emerald-300 hover:shadow-md hover:-translate-y-0.5 p-2.5 text-left transition-all duration-150 flex flex-col justify-between"
                   @click="goProcess(p.id)"
                 >
                   <div>

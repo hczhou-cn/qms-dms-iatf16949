@@ -253,3 +253,416 @@ html, body, #app {
   outline-offset: 2px;
   box-shadow: 0 4px 14px rgba(2, 132, 199, 0.22);
 }
+
+/* ==================== 全局科技暗色主题系统（Obsidian Deep-Space · html.dark） ==================== */
+html.dark {
+  --qms-bg-canvas: #070b14;
+  --qms-bg-surface: #0d1424;
+  --qms-bg-elevated: #121c30;
+  --qms-bg-hover: #182640;
+  --qms-border-subtle: rgba(148, 163, 184, 0.14);
+  --qms-border-default: rgba(148, 163, 184, 0.22);
+  --qms-border-strong: rgba(148, 163, 184, 0.34);
+
+  /* Element Plus 深空科技色变量统一 */
+  --el-bg-color: #0d1424;
+  --el-bg-color-page: #070b14;
+  --el-bg-color-overlay: #121c30;
+  --el-fill-color-blank: #0d1424;
+  --el-fill-color-light: #141f35;
+  --el-fill-color-lighter: #10192b;
+  --el-fill-color: #182640;
+  --el-fill-color-dark: #1d2d4a;
+  --el-border-color: #22304a;
+  --el-border-color-light: #1b273e;
+  --el-border-color-lighter: #162135;
+  --el-text-color-primary: #e2e8f0;
+  --el-text-color-regular: #cbd5e1;
+  --el-text-color-secondary: #94a3b8;
+  --el-text-color-placeholder: #64748b;
+  --el-color-primary: #38bdf8;
+  --el-color-primary-light-3: #0284c7;
+  --el-color-primary-light-7: rgba(56, 189, 248, 0.26);
+  --el-color-primary-light-8: rgba(56, 189, 248, 0.18);
+  --el-color-primary-light-9: rgba(56, 189, 248, 0.12);
+  --el-mask-color: rgba(4, 7, 15, 0.72);
+}
+
+html.dark,
+html.dark body,
+html.dark #app {
+  background-color: var(--qms-bg-canvas) !important;
+  color: #e2e8f0 !important;
+}
+
+html.dark ::-webkit-scrollbar-track {
+  background: #070b14;
+}
+html.dark ::-webkit-scrollbar-thumb {
+  background: #23324d;
+  border-radius: 999px;
+}
+html.dark ::-webkit-scrollbar-thumb:hover {
+  background: #334a70;
+}
+
+/* ==================== 1. 基础画布与卡片层级（覆盖所有浅色底与任意 hex 底） ==================== */
+html.dark .bg-\[\#f3f6f9\],
+html.dark .bg-\[\#f5f7fb\],
+html.dark .bg-\[\#eef2f6\] {
+  background-color: var(--qms-bg-canvas) !important;
+}
+
+html.dark .bg-white {
+  background-color: var(--qms-bg-surface) !important;
+}
+html.dark [class*="bg-white/"] {
+  background-color: rgba(13, 20, 36, 0.88) !important;
+}
+
+html.dark [class*="bg-slate-50"] {
+  background-color: var(--qms-bg-elevated) !important;
+}
+html.dark [class*="bg-slate-100"] {
+  background-color: #162238 !important;
+}
+html.dark [class*="bg-slate-200"] {
+  background-color: #1e2e49 !important;
+}
+
+/* 暗色模式下原本的纯深色 CTA 按钮（如 bg-slate-900）赋予科技微光边框以突出交互 */
+html.dark .bg-slate-900 {
+  background: linear-gradient(180deg, #1b2a44 0%, #111c30 100%) !important;
+  border: 1px solid rgba(56, 189, 248, 0.34) !important;
+  box-shadow: 0 2px 10px rgba(2, 132, 199, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+html.dark .bg-slate-900:hover,
+html.dark .hover\:bg-slate-800:hover {
+  background: linear-gradient(180deg, #223557 0%, #15233d 100%) !important;
+  border-color: rgba(56, 189, 248, 0.58) !important;
+  box-shadow: 0 4px 16px rgba(14, 165, 233, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.09);
+}
+
+/* ==================== 2. 悬停态背景 ==================== */
+html.dark .hover\:bg-slate-50:hover { background-color: var(--qms-bg-hover) !important; }
+html.dark .hover\:bg-slate-100:hover { background-color: #1e2e4a !important; }
+html.dark .hover\:bg-slate-200:hover { background-color: #263a5c !important; }
+html.dark .hover\:bg-white:hover { background-color: #182640 !important; }
+html.dark .hover\:bg-sky-50:hover { background-color: rgba(14, 165, 233, 0.16) !important; }
+html.dark .hover\:bg-indigo-50:hover,
+html.dark .hover\:bg-indigo-100:hover { background-color: rgba(99, 102, 241, 0.22) !important; }
+html.dark .hover\:bg-emerald-50:hover,
+html.dark .hover\:bg-emerald-100:hover { background-color: rgba(16, 185, 129, 0.2) !important; }
+html.dark .hover\:bg-amber-50:hover,
+html.dark .hover\:bg-amber-100:hover { background-color: rgba(245, 158, 11, 0.2) !important; }
+html.dark .hover\:bg-rose-50:hover,
+html.dark .hover\:bg-rose-100:hover { background-color: rgba(244, 63, 94, 0.2) !important; }
+
+/* ==================== 3. 语义浅色底（统一适配全透明度变体为深空通透玻璃态） ==================== */
+html.dark [class*="bg-sky-50"] { background-color: rgba(14, 165, 233, 0.11) !important; }
+html.dark [class*="bg-sky-100"] { background-color: rgba(14, 165, 233, 0.2) !important; }
+html.dark [class*="bg-indigo-50"] { background-color: rgba(99, 102, 241, 0.13) !important; }
+html.dark [class*="bg-indigo-100"] { background-color: rgba(99, 102, 241, 0.22) !important; }
+html.dark [class*="bg-emerald-50"] { background-color: rgba(16, 185, 129, 0.11) !important; }
+html.dark [class*="bg-emerald-100"] { background-color: rgba(16, 185, 129, 0.2) !important; }
+html.dark [class*="bg-amber-50"] { background-color: rgba(245, 158, 11, 0.11) !important; }
+html.dark [class*="bg-amber-100"] { background-color: rgba(245, 158, 11, 0.2) !important; }
+html.dark [class*="bg-rose-50"] { background-color: rgba(244, 63, 94, 0.12) !important; }
+html.dark [class*="bg-rose-100"] { background-color: rgba(244, 63, 94, 0.21) !important; }
+html.dark [class*="bg-violet-50"],
+html.dark [class*="bg-purple-50"] { background-color: rgba(139, 92, 246, 0.14) !important; }
+html.dark [class*="bg-teal-50"] { background-color: rgba(20, 184, 166, 0.13) !important; }
+
+/* 系统配置页审批模式横幅暗色科技渐变 */
+html.dark .bg-gradient-to-r.from-sky-50\/80 {
+  background-image: linear-gradient(90deg, rgba(14, 165, 233, 0.16) 0%, rgba(13, 20, 36, 0.96) 52%, rgba(99, 102, 241, 0.18) 100%) !important;
+}
+
+/* ==================== 4. 驾驶舱（CockpitView）全景科技暗色专精 ==================== */
+html.dark .qms-cockpit-board {
+  background-color: var(--qms-bg-canvas) !important;
+  background-image:
+    radial-gradient(ellipse 75% 360px at 50% -110px, rgba(56, 189, 248, 0.085), transparent 70%),
+    radial-gradient(ellipse 45% 240px at 85% 0%, rgba(99, 102, 241, 0.06), transparent 65%) !important;
+}
+
+/* 三大泳道表头深空微光渐变 */
+html.dark .qms-lane-mp-head {
+  background-image: linear-gradient(90deg, rgba(99, 102, 241, 0.18) 0%, rgba(13, 20, 36, 0.96) 52%, rgba(13, 20, 36, 0.96) 100%) !important;
+  border-bottom-color: rgba(129, 140, 248, 0.22) !important;
+}
+html.dark .qms-lane-cop-head {
+  background-image: linear-gradient(90deg, rgba(14, 165, 233, 0.2) 0%, rgba(13, 20, 36, 0.96) 62%, rgba(245, 158, 11, 0.11) 100%) !important;
+  border-bottom-color: rgba(56, 189, 248, 0.24) !important;
+}
+html.dark .qms-lane-cop-body {
+  background-color: #0a101d !important;
+  background-image: linear-gradient(180deg, rgba(14, 165, 233, 0.07) 0%, rgba(10, 16, 29, 0.98) 100%) !important;
+}
+html.dark .qms-lane-sp-head {
+  background-image: linear-gradient(90deg, rgba(16, 185, 129, 0.18) 0%, rgba(13, 20, 36, 0.96) 52%, rgba(13, 20, 36, 0.96) 100%) !important;
+  border-bottom-color: rgba(52, 211, 153, 0.22) !important;
+}
+
+/* COP 顾客输入 IN / 顾客输出 OUT 端头科技感徽章卡 */
+html.dark .qms-cop-io-in {
+  background-image: linear-gradient(180deg, rgba(245, 158, 11, 0.18) 0%, rgba(217, 119, 6, 0.07) 100%) !important;
+  border-color: rgba(251, 191, 36, 0.34) !important;
+  box-shadow: inset 0 1px 0 rgba(251, 191, 36, 0.14), 0 4px 18px rgba(0, 0, 0, 0.28);
+}
+html.dark .qms-cop-io-out {
+  background-image: linear-gradient(180deg, rgba(16, 185, 129, 0.18) 0%, rgba(245, 158, 11, 0.08) 100%) !important;
+  border-color: rgba(52, 211, 153, 0.34) !important;
+  box-shadow: inset 0 1px 0 rgba(52, 211, 153, 0.14), 0 4px 18px rgba(0, 0, 0, 0.28);
+}
+
+/* MP / COP / SP 过程矩阵卡片深空玻璃态与微光交互 */
+html.dark .qms-proc-tile {
+  background: linear-gradient(180deg, rgba(20, 31, 53, 0.9) 0%, rgba(13, 20, 36, 0.98) 100%) !important;
+  border-color: rgba(148, 163, 184, 0.17) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 2px 10px rgba(0, 0, 0, 0.24);
+}
+html.dark .qms-proc-tile-mp:hover {
+  background: linear-gradient(180deg, rgba(35, 42, 78, 0.92) 0%, rgba(17, 24, 46, 0.98) 100%) !important;
+  border-color: rgba(129, 140, 248, 0.58) !important;
+  box-shadow: 0 8px 22px -6px rgba(99, 102, 241, 0.32), inset 0 1px 0 rgba(165, 180, 252, 0.14);
+}
+html.dark .qms-proc-tile-cop {
+  border-color: rgba(56, 189, 248, 0.24) !important;
+}
+html.dark .qms-proc-tile-cop:hover {
+  background: linear-gradient(180deg, rgba(16, 42, 68, 0.94) 0%, rgba(12, 24, 44, 0.98) 100%) !important;
+  border-color: rgba(56, 189, 248, 0.68) !important;
+  box-shadow: 0 8px 24px -6px rgba(14, 165, 233, 0.34), inset 0 1px 0 rgba(125, 211, 252, 0.16);
+}
+html.dark .qms-proc-tile-sp:hover {
+  background: linear-gradient(180deg, rgba(14, 46, 49, 0.9) 0%, rgba(12, 25, 36, 0.98) 100%) !important;
+  border-color: rgba(52, 211, 153, 0.56) !important;
+  box-shadow: 0 8px 22px -6px rgba(16, 185, 129, 0.28), inset 0 1px 0 rgba(110, 231, 183, 0.14);
+}
+
+/* ==================== 5. 文字层级 ==================== */
+html.dark .text-slate-950,
+html.dark .text-slate-900 { color: #f1f5f9 !important; }
+html.dark .text-slate-800 { color: #e2e8f0 !important; }
+html.dark .text-slate-700 { color: #cbd5e1 !important; }
+html.dark .text-slate-600 { color: #94a3b8 !important; }
+html.dark .text-slate-500 { color: #94a3b8 !important; }
+html.dark .text-slate-400 { color: #64748b !important; }
+html.dark .hover\:text-slate-900:hover,
+html.dark .group:hover .group-hover\:text-slate-950 { color: #f8fafc !important; }
+
+html.dark [class*="text-sky-9"],
+html.dark [class*="text-sky-8"],
+html.dark [class*="text-sky-7"] { color: #7dd3fc !important; }
+html.dark [class*="text-indigo-9"],
+html.dark [class*="text-indigo-8"],
+html.dark [class*="text-indigo-7"] { color: #a5b4fc !important; }
+html.dark [class*="text-emerald-9"],
+html.dark [class*="text-emerald-8"],
+html.dark [class*="text-emerald-7"] { color: #6ee7b7 !important; }
+html.dark [class*="text-amber-9"],
+html.dark [class*="text-amber-8"],
+html.dark [class*="text-amber-7"] { color: #fcd34d !important; }
+html.dark [class*="text-rose-9"],
+html.dark [class*="text-rose-8"],
+html.dark [class*="text-rose-7"],
+html.dark [class*="text-rose-6"] { color: #fda4af !important; }
+html.dark [class*="text-violet-7"],
+html.dark [class*="text-purple-7"] { color: #d8b4fe !important; }
+html.dark [class*="text-teal-7"] { color: #5eead4 !important; }
+
+/* ==================== 6. 边框、分割线与状态光环 ==================== */
+html.dark [class*="border-slate-100"],
+html.dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]) { border-color: rgba(148, 163, 184, 0.12) !important; }
+html.dark [class*="border-slate-200"],
+html.dark .divide-slate-200 > :not([hidden]) ~ :not([hidden]) { border-color: rgba(148, 163, 184, 0.18) !important; }
+html.dark [class*="border-slate-300"] { border-color: rgba(148, 163, 184, 0.28) !important; }
+html.dark [class*="border-sky-100"],
+html.dark [class*="border-sky-200"],
+html.dark [class*="border-sky-300"] { border-color: rgba(56, 189, 248, 0.3) !important; }
+html.dark [class*="border-indigo-100"],
+html.dark [class*="border-indigo-200"],
+html.dark [class*="border-indigo-300"] { border-color: rgba(129, 140, 248, 0.32) !important; }
+html.dark [class*="border-emerald-100"],
+html.dark [class*="border-emerald-200"],
+html.dark [class*="border-emerald-300"],
+html.dark .border-emerald-400\/80 { border-color: rgba(52, 211, 153, 0.32) !important; }
+html.dark [class*="border-amber-100"],
+html.dark [class*="border-amber-200"],
+html.dark [class*="border-amber-300"] { border-color: rgba(251, 191, 36, 0.32) !important; }
+html.dark [class*="border-rose-100"],
+html.dark [class*="border-rose-200"],
+html.dark [class*="border-rose-300"],
+html.dark [class*="border-rose-400"] { border-color: rgba(251, 113, 133, 0.34) !important; }
+html.dark [class*="border-violet-200"],
+html.dark [class*="border-purple-200"] { border-color: rgba(167, 139, 250, 0.32) !important; }
+
+/* 状态圆点光环（消除暗底下的白色圆圈） */
+html.dark .ring-white { --tw-ring-color: #0d1424 !important; }
+html.dark .ring-emerald-100 { --tw-ring-color: rgba(16, 185, 129, 0.28) !important; }
+html.dark .ring-amber-100 { --tw-ring-color: rgba(245, 158, 11, 0.28) !important; }
+html.dark .ring-rose-100 { --tw-ring-color: rgba(244, 63, 94, 0.28) !important; }
+html.dark .ring-slate-200 { --tw-ring-color: rgba(148, 163, 184, 0.24) !important; }
+html.dark [class*="ring-sky-200"] { --tw-ring-color: rgba(56, 189, 248, 0.34) !important; }
+html.dark [class*="ring-indigo-200"] { --tw-ring-color: rgba(129, 140, 248, 0.34) !important; }
+html.dark [class*="ring-emerald-200"] { --tw-ring-color: rgba(52, 211, 153, 0.34) !important; }
+html.dark [class*="ring-amber-200"],
+html.dark [class*="ring-amber-300"] { --tw-ring-color: rgba(251, 191, 36, 0.34) !important; }
+html.dark [class*="ring-rose-200"],
+html.dark [class*="ring-rose-300"] { --tw-ring-color: rgba(251, 113, 133, 0.36) !important; }
+html.dark [class*="ring-purple-200"] { --tw-ring-color: rgba(192, 132, 252, 0.34) !important; }
+
+/* ==================== 7. Element Plus 组件深空质感精修 ==================== */
+html.dark .el-card {
+  background-color: var(--qms-bg-surface);
+  border-color: var(--qms-border-subtle);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
+}
+html.dark .el-dialog,
+html.dark .el-drawer {
+  background-color: var(--qms-bg-surface);
+  border: 1px solid var(--qms-border-default);
+}
+html.dark .el-table {
+  --el-table-bg-color: #0d1424;
+  --el-table-tr-bg-color: #0d1424;
+  --el-table-header-bg-color: #111b30;
+  --el-table-row-hover-bg-color: #16233d;
+  --el-table-border-color: rgba(148, 163, 184, 0.14);
+}
+html.dark .el-tabs--border-card {
+  background-color: var(--qms-bg-surface);
+  border-color: var(--qms-border-subtle);
+}
+html.dark .el-tabs--border-card > .el-tabs__header {
+  background-color: #0a101e;
+  border-bottom-color: var(--qms-border-subtle);
+}
+html.dark .el-tabs--border-card > .el-tabs__header .el-tabs__item.is-active {
+  background-color: var(--qms-bg-surface);
+  border-right-color: var(--qms-border-subtle);
+  border-left-color: var(--qms-border-subtle);
+  color: #38bdf8;
+}
+html.dark .el-steps--simple {
+  background-color: var(--qms-bg-elevated);
+}
+html.dark .el-popper.is-light,
+html.dark .el-dropdown-menu {
+  background-color: #111b30 !important;
+  border-color: rgba(148, 163, 184, 0.22) !important;
+}
+
+/* 原生表单控件 */
+html.dark input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+html.dark textarea,
+html.dark select {
+  color: #e2e8f0;
+}
+html.dark .focus\:bg-white:focus {
+  background-color: var(--qms-bg-elevated) !important;
+}
+
+/* 富文本工具栏按钮暗色适配 */
+html.dark .tool-btn {
+  color: #cbd5e1 !important;
+}
+html.dark .tool-btn:hover {
+  background: #1b2a45 !important;
+  color: #f8fafc !important;
+}
+html.dark .tool-btn.is-active {
+  background: rgba(56, 189, 248, 0.2) !important;
+  color: #7dd3fc !important;
+}
+html.dark .tbl-btn {
+  background: #121c30 !important;
+  color: #e2e8f0 !important;
+  border-color: rgba(148, 163, 184, 0.24) !important;
+}
+html.dark .tbl-btn:hover {
+  background: #1a2a45 !important;
+}
+
+/* ==================== 8. 自定义业务组件样式暗色适配 ==================== */
+html.dark .page-title { color: #f1f5f9; }
+html.dark .page-subtitle { color: #94a3b8; }
+html.dark .stat-card {
+  background: linear-gradient(180deg, #10192d 0%, #0d1424 100%);
+  border-color: rgba(148, 163, 184, 0.16);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 4px 16px rgba(0, 0, 0, 0.24);
+}
+html.dark .stat-label { color: #94a3b8; }
+html.dark .stat-value { color: #f1f5f9; }
+html.dark .stat-value.danger { color: #fb7185; }
+html.dark .stat-value.warning { color: #fbbf24; }
+html.dark .stat-value.success { color: #34d399; }
+html.dark .stat-value.primary { color: #38bdf8; }
+
+html.dark .watermark-container {
+  background: var(--qms-bg-surface);
+  border-color: var(--qms-border-default);
+}
+html.dark .diff-box {
+  background: #0a101d;
+  border-color: var(--qms-border-default);
+}
+html.dark .diff-added {
+  background: rgba(22, 163, 74, 0.18);
+  color: #86efac;
+}
+html.dark .diff-removed {
+  background: rgba(220, 38, 38, 0.2);
+  color: #fca5a5;
+}
+html.dark .diff-unchanged {
+  color: #94a3b8;
+}
+
+/* 富文本编辑器在暗色模式下保持清晰可读 */
+html.dark .qms-prose .ProseMirror { color: #e2e8f0; }
+html.dark .qms-prose .ProseMirror h1,
+html.dark .qms-prose .ProseMirror h2,
+html.dark .qms-prose .ProseMirror h3 { color: #f8fafc; border-color: rgba(148, 163, 184, 0.22); }
+html.dark .qms-prose .ProseMirror blockquote {
+  background: rgba(14, 165, 233, 0.12);
+  color: #bae6fd;
+}
+html.dark .qms-prose .ProseMirror th {
+  background: #16233a;
+  color: #f1f5f9;
+}
+html.dark .qms-prose .ProseMirror th,
+html.dark .qms-prose .ProseMirror td {
+  border-color: #2b3c58;
+}
+html.dark .qms-prose .ProseMirror mark {
+  background: rgba(250, 204, 21, 0.35);
+  color: #fef08a;
+}
+
+/* ==================== 9. 保留真实白纸预览区（A4 受控打印预览 & Visio 流程图 SVG 画布） ==================== */
+html.dark .a4-sheet,
+html.dark .qms-paper-preserve {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.55) !important;
+}
+html.dark .a4-sheet .qms-prose .ProseMirror,
+html.dark .a4-sheet .text-slate-900,
+html.dark .a4-sheet .text-slate-800 { color: #0f172a !important; }
+html.dark .a4-sheet .text-slate-700,
+html.dark .a4-sheet .text-slate-600 { color: #334155 !important; }
+html.dark .a4-sheet .text-slate-500 { color: #64748b !important; }
+html.dark .a4-sheet [class*="bg-slate-50"] { background-color: #f8fafc !important; }
+html.dark .a4-sheet [class*="border-slate-200"],
+html.dark .a4-sheet [class*="border-slate-300"] { border-color: #cbd5e1 !important; }
+html.dark .a4-sheet .qms-prose .ProseMirror th {
+  background: #f1f5f9 !important;
+  color: #0f172a !important;
+}
+html.dark .a4-sheet .qms-prose .ProseMirror th,
+html.dark .a4-sheet .qms-prose .ProseMirror td {
+  border-color: #cbd5e1 !important;
+}

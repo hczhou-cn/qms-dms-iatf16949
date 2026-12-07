@@ -223,6 +223,23 @@
           新建文件
         </button>
 
+        <!-- 界面色调切换（明亮 / 暗色模式） -->
+        <button
+          type="button"
+          class="h-8 px-2.5 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium inline-flex items-center gap-1.5 border border-slate-200 shrink-0 transition"
+          :title="theme.isDark ? '切换为明亮色系' : '切换为暗色系'"
+          @click="theme.toggle()"
+        >
+          <svg v-if="theme.isDark" viewBox="0 0 24 24" class="w-3.5 h-3.5 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
+          </svg>
+          <svg v-else viewBox="0 0 24 24" class="w-3.5 h-3.5 text-slate-600" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+          </svg>
+          <span class="hidden xl:inline">{{ theme.isDark ? '明亮' : '暗色' }}</span>
+        </button>
+
         <el-dropdown @command="onUserCommand" trigger="click">
           <div class="flex items-center gap-2 pl-2.5 border-l border-slate-200 shrink-0 cursor-pointer">
             <div class="h-7 w-7 rounded-full bg-slate-800 text-white grid place-items-center text-xs font-semibold">
@@ -466,10 +483,12 @@ import { ElMessage } from 'element-plus';
 import { STATUS_LABELS } from '../api/client';
 import { useAuthStore } from '../stores/auth';
 import { useCockpitStore } from '../stores/cockpit';
+import { useThemeStore } from '../stores/theme';
 import CockpitModals from '../components/CockpitModals.vue';
 
 const auth = useAuthStore();
 const cockpit = useCockpitStore();
+const theme = useThemeStore();
 const router = useRouter();
 
 const searchQuery = ref('');

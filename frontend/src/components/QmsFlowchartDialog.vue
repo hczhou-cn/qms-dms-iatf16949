@@ -248,7 +248,7 @@
 
         <!-- 2. 中间飞书画板风格交互画布（直接拖拽移动 + 悬停四边锚点拖出连线 + 双击原地改字 + Ctrl/⌘滚轮无级缩放） -->
         <div
-          class="rounded-xl border border-slate-300 bg-white relative overflow-auto select-none"
+          class="qms-paper-preserve rounded-xl border border-slate-300 bg-white relative overflow-auto select-none"
           style="background-image: radial-gradient(#cbd5e1 1px, transparent 1px); background-size: 18px 18px;"
           @wheel="onCanvasWheel"
           @click="onCanvasBlankClick"
