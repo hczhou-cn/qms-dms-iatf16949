@@ -83,8 +83,8 @@ async function bootstrap() {
   }
 
   const port = parseInt(process.env.PORT || '3000', 10);
-  await app.listen(port);
-  logger.log(`QMS-DMS Backend running at http://localhost:${port}/api (env=${process.env.NODE_ENV || 'development'})`);
+  await app.listen(port, '0.0.0.0');
+  logger.log(`QMS-DMS Backend running at http://0.0.0.0:${port}/api (env=${process.env.NODE_ENV || 'development'})`);
   if (enableSwagger) {
     logger.log(`Swagger API Docs available at http://localhost:${port}/api/docs`);
   }

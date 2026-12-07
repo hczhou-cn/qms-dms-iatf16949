@@ -67,24 +67,33 @@ const ENTITIES = [
       imports: [ConfigModule],
       inject: [ConfigService],
       useFactory: (config: ConfigService) => {
-        const dbType = (config.get<string>('DB_TYPE') || 'sqljs').toLowerCase();
+        const databaseUrl = (config.get<string>('DATABASE_URL') || '').trim();
+        const dbType = (config.get<string>('DB_TYPE') || (databaseUrl ? 'postgres' : 'sqljs')).toLowerCase();
         if (dbType === 'postgres') {
           const isProd = config.get<string>('NODE_ENV') === 'production';
           const syncFlag = config.get<string>('DB_SYNCHRONIZE');
+          const useSsl =
+            config.get<string>('DB_SSL') === 'true' ||
+            /sslmode=require|neon\.tech|supabase\.(co|com)|render\.com/i.test(databaseUrl);
           return {
             type: 'postgres' as const,
-            host: config.get<string>('DB_HOST') || 'postgres',
-            port: parseInt(config.get<string>('DB_PORT') || '5432', 10),
-            username: config.get<string>('DB_USER') || 'qms_admin',
-            password: config.get<string>('DB_PASSWORD') || 'qms_secure_2026',
-            database: config.get<string>('DB_NAME') || 'qms_dms',
+            ...(databaseUrl
+              ? { url: databaseUrl }
+              : {
+                  host: config.get<string>('DB_HOST') || 'postgres',
+                  port: parseInt(config.get<string>('DB_PORT') || '5432', 10),
+                  username: config.get<string>('DB_USER') || 'qms_admin',
+                  password: config.get<string>('DB_PASSWORD') || 'qms_secure_2026',
+                  database: config.get<string>('DB_NAME') || 'qms_dms',
+                }),
+            ...(useSsl ? { ssl: { rejectUnauthorized: false } } : {}),
             entities: ENTITIES,
             // 生产环境默认关闭 synchronize，防止表结构变更误删列；需通过迁移脚本或显式 DB_SYNCHRONIZE=true 执行
             synchronize: syncFlag !== undefined ? syncFlag === 'true' : !isProd,
             extra: {
-              max: parseInt(config.get<string>('DB_POOL_MAX') || '30', 10),
+              max: parseInt(config.get<string>('DB_POOL_MAX') || '20', 10),
               idleTimeoutMillis: 30000,
-              connectionTimeoutMillis: 5000,
+              connectionTimeoutMillis: 10000,
             },
           };
         }

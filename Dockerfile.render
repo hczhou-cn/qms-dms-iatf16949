@@ -1,0 +1,43 @@
+# 单容器全栈生产/体验镜像（适用于 Render $0 免费体验站、Railway、Fly.io 等 PaaS 一键部署）
+# 同时打包前端静态资源与 NestJS 后端，单端口托管 SPA + /api，支持中文字体 PDF 受控印章烧录
+
+FROM node:22-alpine AS frontend-builder
+WORKDIR /app/frontend
+RUN corepack enable && corepack prepare pnpm@latest --activate
+COPY frontend/package.json frontend/pnpm-lock.yaml* ./
+RUN pnpm install --frozen-lockfile || pnpm install
+COPY frontend/ ./
+ENV NODE_OPTIONS=--max-old-space-size=1536
+RUN pnpm build
+
+FROM node:22-alpine AS backend-builder
+WORKDIR /app/backend
+RUN corepack enable && corepack prepare pnpm@latest --activate
+COPY backend/package.json backend/pnpm-lock.yaml* ./
+RUN pnpm install --frozen-lockfile || pnpm install
+COPY backend/ ./
+RUN pnpm build
+
+FROM node:22-alpine AS runner
+WORKDIR /app/backend
+# 安装开源中文字体（支撑服务端动态 PDF 中文受控印章与水印烧录）
+RUN apk add --no-cache font-noto-cjk && corepack enable && corepack prepare pnpm@latest --activate
+
+COPY backend/package.json backend/pnpm-lock.yaml* ./
+RUN pnpm install --prod --frozen-lockfile || pnpm install --prod
+
+COPY --from=backend-builder /app/backend/dist ./dist
+COPY --from=frontend-builder /app/frontend/dist /app/frontend/dist
+
+RUN mkdir -p /app/backend/data/uploads && chown -R node:node /app
+USER node
+
+ENV PORT=10000
+ENV FRONTEND_DIST_DIR=/app/frontend/dist
+ENV NODE_OPTIONS=--max-old-space-size=384
+
+EXPOSE 10000
+HEALTHCHECK --interval=30s --timeout=5s --start-period=25s --retries=3 \
+  CMD wget -qO- http://127.0.0.1:${PORT:-10000}/api/health/ready || exit 1
+
+CMD ["node", "dist/main.js"]

@@ -1,0 +1,14 @@
+.git
+.gitignore
+.DS_Store
+.run
+.env
+.env.*
+!.env.example
+**/node_modules
+**/dist
+backend/data
+backups
+*.app
+*.command
+*.log

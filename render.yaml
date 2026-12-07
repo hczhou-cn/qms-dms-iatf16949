@@ -1,0 +1,32 @@
+# Render Blueprint 一键部署配置（$0 免费永久体验站，新加坡节点国内访问更快）
+# 部署入口：登录 https://dashboard.render.com -> New + -> Blueprint -> 选择本 GitHub 仓库即可自动建站
+# 如需数据跨休眠永久不重置：在 Neon / Supabase 免费创建一个 PostgreSQL，将连接串填入环境变量 DATABASE_URL 并设置 DB_TYPE=postgres 与 DB_SYNCHRONIZE=true
+
+services:
+  - type: web
+    name: qms-dms-demo
+    runtime: docker
+    dockerfilePath: ./Dockerfile.render
+    dockerContext: .
+    region: singapore
+    plan: free
+    healthCheckPath: /api/health/ready
+    envVars:
+      - key: NODE_ENV
+        value: demo
+      - key: DB_TYPE
+        value: sqljs
+      - key: ALLOW_DEMO_LOGIN
+        value: "true"
+      - key: TRUST_PROXY
+        value: "true"
+      - key: ENABLE_SWAGGER
+        value: "true"
+      - key: FRONTEND_DIST_DIR
+        value: /app/frontend/dist
+      - key: JWT_SECRET
+        generateValue: true
+      - key: APP_SECRET_KEY
+        generateValue: true
+      - key: APPROVAL_WEBHOOK_SECRET
+        generateValue: true
